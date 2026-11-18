@@ -1,10 +1,14 @@
 """Plan-quality rubric (Team 1 metric for the evaluation harness, Section 10).
 
-Four criteria, each scored 1-5, averaged:
+Five criteria, each scored 1-5, averaged:
   coverage     - share of the instructor-style answer key concepts the plan mentions
   testability  - share of acceptance criteria in valid EARS form with concrete values
   story_size   - share of stories <= 5 points with 1-4 tasks (INVEST Small)
   estimates    - Fibonacci points, rationale present, total within the key's expected range
+  correctness  - per-ticket logic checks on acceptance criteria: behaviour that MUST be specified
+                 ("require") and behaviour that must NEVER be specified ("forbid", e.g. rejecting
+                 an identical idempotent retry). Catches plans that mention the right topic but
+                 get the logic wrong.
 See docs/plan-quality-rubric.md for the human-readable version.
 """
 from __future__ import annotations
@@ -15,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from planner.plan_models import FIBONACCI_POINTS, Plan
-from planner.validators import ears_kind
+from planner.validators import ears_kind, logic_check_passes
 
 KEYS_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "eval_keys"
 CONCRETE = re.compile(r"\d|\b(4\d\d|2\d\d)\b|\"|'|`|_id\b|\bheader\b|\bfield\b", re.I)
@@ -28,15 +32,22 @@ class Score:
     story_size: float
     estimates: float
     missing_concepts: list[str]
+    correctness: float | None = None
+    failed_logic: list[str] | None = None
 
     @property
     def overall(self) -> float:
-        return round((self.coverage + self.testability + self.story_size + self.estimates) / 4, 2)
+        parts = [self.coverage, self.testability, self.story_size, self.estimates]
+        if self.correctness is not None:
+            parts.append(self.correctness)
+        return round(sum(parts) / len(parts), 2)
 
     def to_dict(self) -> dict:
         return {"overall": self.overall, "coverage": self.coverage,
                 "testability": self.testability, "story_size": self.story_size,
-                "estimates": self.estimates, "missing_concepts": self.missing_concepts}
+                "estimates": self.estimates, "correctness": self.correctness,
+                "missing_concepts": self.missing_concepts,
+                "failed_logic": self.failed_logic or []}
 
 
 def _to_5(ratio: float) -> float:
@@ -68,4 +79,12 @@ def score_plan(plan: Plan, key: dict) -> Score:
               lo <= plan.total_points() <= hi,
               all(t.test.strip() for t in plan.tasks())]
     estimates = _to_5(sum(checks) / len(checks))
-    return Score(coverage, testability, story_size, estimates, missing)
+
+    correctness, failed = None, []
+    if key.get("logic"):
+        for check in key["logic"]:
+            if not logic_check_passes(check["type"], check["pattern"], acs, check.get("unless")):
+                failed.append(check["name"])
+        correctness = _to_5(1 - len(failed) / len(key["logic"]))
+    return Score(coverage, testability, story_size, estimates, missing, correctness, failed)
+

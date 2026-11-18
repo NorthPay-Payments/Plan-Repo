@@ -37,5 +37,22 @@
       "double-refund",
       "idempoten"
     ]
-  }
+  },
+  "logic": [
+    {
+      "name": "exact refundable balance is accepted",
+      "type": "require",
+      "pattern": "(?=.*\\b(equal|exact\\w*)\\b)(?=.*(refundable|balance|remaining))(?=.*(accept|20[01]|allow|succe))"
+    },
+    {
+      "name": "over-refund rejected with 4xx",
+      "type": "require",
+      "pattern": "(?=.*(exceed|greater than|more than|over))(?=.*(refundable|balance|captured|remaining))(?=.*(4\\d\\d|reject))"
+    },
+    {
+      "name": "non-captured payment cannot be refunded",
+      "type": "require",
+      "pattern": "(?=.*(not captured|uncaptured|not in (a )?captured|status is not|authorized))(?=.*(4\\d\\d|reject))"
+    }
+  ]
 }

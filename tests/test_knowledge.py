@@ -42,3 +42,19 @@ def test_conventions_never_reach_the_understand_prompt(envelope):
     llm = MockLLM()
     Planner(llm).run(envelope("NP-102"))
     assert "### Idempotency" not in llm.calls[0]["user"]
+
+
+def test_webhook_retries_do_not_pull_in_idempotency_rules():
+    """Regression: 'retries' in NP-104 matched the Idempotency section, and its executable
+    checks then demanded payment-replay criteria from a webhook plan."""
+    t = load_ticket("NP-104")
+    titles = {s.title for s in retrieve(f"{t['title']} {t['description']} failed deliveries are "
+                                        "retried; retries with exponential backoff")}
+    assert "Idempotency" not in titles and "Webhooks" in titles
+
+
+def test_checks_parse_and_are_hidden_from_prompt():
+    secs = {s.title: s for s in load_sections()}
+    assert {c.kind for c in secs["Idempotency"].checks} == {"require", "forbid"}
+    assert secs["Audit log"].checks and secs["Approvals"].checks
+    assert "check:" not in render(list(secs.values()))

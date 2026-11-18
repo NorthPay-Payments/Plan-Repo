@@ -34,5 +34,34 @@
       "self-approval",
       "403"
     ]
-  }
+  },
+  "logic": [
+    {
+      "name": "audit log stated as append-only",
+      "type": "require",
+      "pattern": "(append[- ]only|immutable|never (be )?(updated|deleted|modified|overwritten)|cannot be (updated|deleted|modified))"
+    },
+    {
+      "name": "audit entries can be overwritten or deleted",
+      "type": "forbid",
+      "pattern": "(?=.*(overwrit|delet|purg|rotat|modif))(?=.*(audit|log|entr))",
+      "unless": "\\b(never|not|cannot|can't|no|without|reject\\w*|forbid\\w*|prevent\\w*|block\\w*|4\\d\\d)\\b"
+    },
+    {
+      "name": "threshold boundary at exactly $500 stated",
+      "type": "require",
+      "pattern": "(?=.*(50000|\\$?500(\\.00)?))(?=.*(exactly|or less|equal|<=|not require|without (a second )?approv|less than or equal))"
+    },
+    {
+      "name": "requester cannot approve their own refund",
+      "type": "require",
+      "pattern": "(?=.*(same user|requester|own refund|self[- ]approv|different (user|person|approver)))(?=.*(403|reject|must|not|different))"
+    },
+    {
+      "name": "card data written to the audit log",
+      "type": "forbid",
+      "pattern": "(?=.*(card number|\\bpan\\b|card_token|cvv))(?=.*(log|audit|store|include))",
+      "unless": "\\b(never|not|exclud\\w*|without|mask\\w*|redact\\w*|no)\\b"
+    }
+  ]
 }

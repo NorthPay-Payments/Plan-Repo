@@ -175,5 +175,34 @@ def _has_cycle(plan: Plan) -> bool:
     return any(visit(n) for n in graph)
 
 
+def logic_check_passes(kind: str, pattern: str, criteria: list[str],
+                       unless: str | None = None) -> bool:
+    """require: some criterion matches `pattern`. forbid: no criterion matches `pattern`
+    unless it also matches `unless` (typically a negation such as 'never')."""
+    pat = re.compile(pattern, re.I)
+    if kind == "require":
+        return any(pat.search(ac) for ac in criteria)
+    unl = re.compile(unless, re.I) if unless else None
+    return not any(pat.search(ac) and not (unl and unl.search(ac)) for ac in criteria)
+
+
+def check_conventions(plan: Plan, sections) -> list[Issue]:
+    """Executable team conventions (knowledge/*.md 'check:' lines) as plan errors.
+    Code 'convention' lets the pipeline keep a plan whose violation survives the last repair."""
+    criteria = [ac for s in plan.stories() for ac in s.acceptance]
+    issues = []
+    for sec in sections:
+        for chk in sec.checks:
+            if not logic_check_passes(chk.kind, chk.pattern, criteria, chk.unless):
+                verb = "must specify" if chk.kind == "require" else "must not specify"
+                issues.append(Issue("error", f"convention:{sec.title}",
+                                    f"plan {verb}: {chk.name}. Team rule: {chk.hint}"))
+    return issues
+
+
+def is_convention_issue(issue: Issue) -> bool:
+    return issue.where.startswith("convention:")
+
+
 def errors_only(issues: list[Issue]) -> list[Issue]:
     return [i for i in issues if i.severity == "error"]

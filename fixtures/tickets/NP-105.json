@@ -1,0 +1,6 @@
+{
+  "ticket_id": "NP-105",
+  "title": "Void an authorized payment",
+  "description": "Add POST /payments/{id}/void so a merchant can cancel an authorized payment before it is captured. A voided payment can never be captured.",
+  "source": "product"
+}

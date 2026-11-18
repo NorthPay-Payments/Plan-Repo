@@ -2,6 +2,8 @@
 NorthPay engineering conventions (simulated). This plays the role of a team's API guidelines /
 long-term project memory. The Planner retrieves only the sections relevant to a ticket.
 Format: "## <title>" then a "keywords:" line, then the rules. Keep each section short.
+"check:" lines are executable lint rules (regex over acceptance criteria) and are NOT shown to the
+model; a violation is sent back as a repair request quoting the hint.
 NOTE: these rules overlap with the plan-quality answer keys; see ADR 0008 before quoting scores.
 -->
 
@@ -21,7 +23,7 @@ keywords: refund
 - Successful refund: 201 with `refund_id`, `amount_cents`, `remaining_refundable`.
 
 ## Idempotency
-keywords: idempoten, retry, retried, duplicate, replay
+keywords: idempoten, duplicate payment, double charge, charged twice
 - Clients send an `Idempotency-Key` HTTP header; the server never generates the key.
 - Keys are scoped per merchant (`merchant_id` + key).
 - Same key + same request body: replay the original status code and response body; create
@@ -30,6 +32,8 @@ keywords: idempoten, retry, retried, duplicate, replay
   hash of the canonical body).
 - While the first request with a key is still in flight: 409 with a `Retry-After` header.
 - Keys expire after 24 hours.
+check: require ;; an identical retry returns the original response ;; (?=.*(same|identical|repeat|retr|duplicate))(?=.*(original|replay|previous|first|existing))(?=.*(return|replay|respond)) ;; same key + same body must replay the original status code and body (no new payment, no error)
+check: forbid ;; an identical retry is rejected with an error ;; (?=.*(duplicate|same (idempotency[- ])?key|reus|retr|repeat))(?=.*(409|422|reject|error)) ;; (different|mismatch|changed|another|in[- ]flight|still (being )?process|concurrent|first request) ;; only a DIFFERENT body (422) or an in-flight first request (409) is an error; an identical retry is replayed
 
 ## Audit log
 keywords: audit, compliance, log entry, trail
@@ -38,6 +42,8 @@ keywords: audit, compliance, log entry, trail
 - Each entry: `event`, `actor`, `timestamp`, related ids, `amount_cents`.
 - Never store card numbers, `card_token`, API keys or secrets in audit entries.
 - If the audit write fails, the business operation is not committed (return 500).
+check: require ;; the audit log is append-only ;; (append[- ]only|immutable|never (be )?(updated|deleted|modified|overwritten)|cannot be (updated|deleted|modified)) ;; add a criterion stating audit entries are append-only (never updated or deleted)
+check: forbid ;; audit entries are overwritten or deleted ;; (?=.*(overwrit|delet|purg|rotat|modif))(?=.*(audit|log|entr)) ;; \b(never|not|cannot|no|without|reject\w*|forbid\w*|prevent\w*|block\w*|405|403)\b ;; audit entries are never overwritten, rotated or deleted
 
 ## Approvals
 keywords: approv, approver, threshold, second, sign-off, four-eyes
@@ -46,6 +52,7 @@ keywords: approv, approver, threshold, second, sign-off, four-eyes
 - Items needing approval are created as `pending_approval` and have no financial effect
   until approved.
 - The approver must be a different user from the requester (self-approval: 403).
+check: require ;; the requester cannot approve their own item ;; (?=.*(same user|requester|own refund|own request|self[- ]approv|different (user|person|approver)))(?=.*(403|reject|must|not|different)) ;; add a criterion: if the requester approves their own item, return 403
 - Approve and reject are explicit endpoints; both write audit entries naming the approver.
 
 ## Webhooks

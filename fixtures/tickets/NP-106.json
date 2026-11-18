@@ -1,0 +1,6 @@
+{
+  "ticket_id": "NP-106",
+  "title": "List a merchant's payments",
+  "description": "Add GET /payments so a merchant can list their own payments, newest first, with pagination.",
+  "source": "product"
+}

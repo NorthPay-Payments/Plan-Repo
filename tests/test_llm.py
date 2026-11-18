@@ -46,6 +46,7 @@ def test_factory(monkeypatch):
 def test_ollama_client_parses_response(monkeypatch):
     def fake_post(url, json, timeout):
         assert url.endswith("/api/chat") and json["options"]["temperature"] == 0
+        assert json["keep_alive"] == "30m" and json["options"]["num_ctx"] == 8192
         return httpx.Response(200, json={"message": {"content": "{}"}, "prompt_eval_count": 7,
                                          "eval_count": 3}, request=httpx.Request("POST", url))
     monkeypatch.setattr(httpx, "post", fake_post)

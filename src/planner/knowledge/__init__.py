@@ -9,10 +9,34 @@ DEFAULT_FILE = "payments_conventions.md"
 
 
 @dataclass(frozen=True)
+class Check:
+    kind: str  # "require" | "forbid"
+    name: str
+    pattern: str
+    unless: str | None
+    hint: str
+
+
+@dataclass(frozen=True)
 class Section:
     title: str
     keywords: tuple[str, ...]
     body: str
+    checks: tuple[Check, ...] = ()
+
+
+SEP = " ;; "
+
+
+def _parse_check(line: str) -> Check:
+    """check: require ;; <name> ;; <regex> ;; <hint>
+       check: forbid  ;; <name> ;; <regex> ;; <unless-regex> ;; <hint>"""
+    parts = [p.strip() for p in line.removeprefix("check:").split(SEP)]
+    if parts[0] == "require" and len(parts) == 4:
+        return Check("require", parts[1], parts[2], None, parts[3])
+    if parts[0] == "forbid" and len(parts) == 5:
+        return Check("forbid", parts[1], parts[2], parts[3] or None, parts[4])
+    raise ValueError(f"bad check line: {line!r}")
 
 
 def load_sections(name: str = DEFAULT_FILE) -> list[Section]:
@@ -23,7 +47,10 @@ def load_sections(name: str = DEFAULT_FILE) -> list[Section]:
         title, _, rest = chunk.partition("\n")
         kw_line, _, body = rest.strip().partition("\n")
         keywords = tuple(k.strip().lower() for k in kw_line.removeprefix("keywords:").split(","))
-        sections.append(Section(title.strip(), tuple(k for k in keywords if k), body.strip()))
+        lines = body.strip().splitlines()
+        checks = tuple(_parse_check(ln.strip()) for ln in lines if ln.strip().startswith("check:"))
+        rules = "\n".join(ln for ln in lines if not ln.strip().startswith("check:")).strip()
+        sections.append(Section(title.strip(), tuple(k for k in keywords if k), rules, checks))
     return sections
 
 

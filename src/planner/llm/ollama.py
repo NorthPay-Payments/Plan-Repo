@@ -23,8 +23,11 @@ class OllamaClient:
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "format": json_schema or "json",
-            "options": {"temperature": 0, "seed": 7, "num_ctx": 16384,
+            # 8k context fits our ~3-4k token prompts with room for the reply; keep_alive keeps
+            # the model loaded between tickets so an eval run does not pay load time per call.
+            "options": {"temperature": 0, "seed": 7, "num_ctx": 8192,
                         "num_predict": self.max_output_tokens},
+            "keep_alive": "30m",
         }
         try:
             r = httpx.post(f"{self.host}/api/chat", json=payload, timeout=self.timeout)

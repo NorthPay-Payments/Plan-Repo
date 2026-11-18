@@ -298,6 +298,8 @@ plans["NP-103"] = {
                    "timestamp",
                    "THE SYSTEM SHALL exclude card_token, card numbers and API keys from "
                    "every audit entry",
+                   "IF a client tries to update or delete an audit entry, THEN THE SYSTEM SHALL "
+                   "return 405 (the log is append-only)",
                    "IF writing the audit entry fails, THEN THE SYSTEM SHALL not commit the "
                    "refund and SHALL return 500"],
                   3, "One new store and hooks in the refund flow; failure path adds some work.",
@@ -444,8 +446,100 @@ keys = {
         "second approver": ["approver", "approve"],
         "self-approval blocked": ["own refund", "self-approval", "403"]}},
 }
+# Logic checks (rubric "correctness"). Regexes run per acceptance criterion; (?=...) lookaheads
+# mean "contains all of these in any order". forbid + unless = "never says X, except negated".
+def req(name, pattern):
+    return {"name": name, "type": "require", "pattern": pattern}
+
+def forbid(name, pattern, unless=None):
+    return {"name": name, "type": "forbid", "pattern": pattern, "unless": unless}
+
+NEG = r"\b(never|not|cannot|can't|no|without|reject\w*|forbid\w*|prevent\w*|block\w*|4\d\d)\b"
+LOGIC = {
+    "NP-101": [
+        req("exact refundable balance is accepted",
+            r"(?=.*\b(equal|exact\w*)\b)(?=.*(refundable|balance|remaining))(?=.*(accept|20[01]|allow|succe))"),
+        req("over-refund rejected with 4xx",
+            r"(?=.*(exceed|greater than|more than|over))(?=.*(refundable|balance|captured|remaining))(?=.*(4\d\d|reject))"),
+        req("non-captured payment cannot be refunded",
+            r"(?=.*(not captured|uncaptured|not in (a )?captured|status is not|authorized))(?=.*(4\d\d|reject))"),
+    ],
+    "NP-102": [
+        req("identical retry replays the original response",
+            r"(?=.*(same|identical|repeat|retr|duplicate))(?=.*(original|replay|previous|first|existing|same (response|payment)))(?=.*(return|replay|respond))"),
+        forbid("identical retry is rejected",
+               r"(?=.*(duplicate|same (idempotency[- ])?key|reus|retr|repeat))(?=.*(409|422|reject|error))",
+               r"(different|mismatch|changed|another|in[- ]flight|still (being )?process|concurrent|first request)"),
+        req("same key with a different body is rejected",
+            r"(?=.*(different|mismatch|changed))(?=.*(body|payload|request|parameters))(?=.*(4\d\d|reject))"),
+        req("concurrent / in-flight retries handled",
+            r"(concurrent|in[- ]flight|simultaneous|still (being )?process|parallel)"),
+    ],
+    "NP-103": [
+        req("audit log stated as append-only",
+            r"(append[- ]only|immutable|never (be )?(updated|deleted|modified|overwritten)|cannot be (updated|deleted|modified))"),
+        forbid("audit entries can be overwritten or deleted",
+               r"(?=.*(overwrit|delet|purg|rotat|modif))(?=.*(audit|log|entr))", NEG),
+        req("threshold boundary at exactly $500 stated",
+            r"(?=.*(50000|\$?500(\.00)?))(?=.*(exactly|or less|equal|<=|not require|without (a second )?approv|less than or equal))"),
+        req("requester cannot approve their own refund",
+            r"(?=.*(same user|requester|own refund|self[- ]approv|different (user|person|approver)))(?=.*(403|reject|must|not|different))"),
+        forbid("card data written to the audit log",
+               r"(?=.*(card number|\bpan\b|card_token|cvv))(?=.*(log|audit|store|include))",
+               r"\b(never|not|exclud\w*|without|mask\w*|redact\w*|no)\b"),
+    ],
+}
 for tid, key in keys.items():
+    key["logic"] = LOGIC[tid]
     w(f"eval_keys/{tid}.json", key)
+
+# ---------------------------------------------------------------- HELD-OUT tickets
+# Written and committed BEFORE any model run, and not covered by knowledge/ conventions,
+# so their scores measure generalisation, not tuning. Do not edit after the first real run.
+held_out = {
+    "NP-105": ("Void an authorized payment",
+               "Add POST /payments/{id}/void so a merchant can cancel an authorized payment before "
+               "it is captured. A voided payment can never be captured.", "product"),
+    "NP-106": ("List a merchant's payments",
+               "Add GET /payments so a merchant can list their own payments, newest first, with "
+               "pagination.", "product"),
+}
+for tid, (title, desc, src) in held_out.items():
+    w(f"tickets/{tid}.json", {"ticket_id": tid, "title": title, "description": desc,
+                               "source": src})
+w("eval_keys/NP-105.json", {"held_out": True, "points_range": [3, 13], "concepts": {
+    "void endpoint": ["/void"],
+    "only authorized payments": ["authorized"],
+    "voided status": ["voided"],
+    "capture blocked after void": ["capture"],
+    "unknown payment 404": ["404"],
+    "conflict for wrong state": ["409"]},
+    "logic": [
+        req("voiding a captured (or already voided) payment is rejected",
+            r"(?=.*(captured|already|not authorized|status is not|voided))(?=.*(4\d\d|reject))"),
+        req("capture after void is rejected",
+            r"(?=.*captur)(?=.*void)(?=.*(4\d\d|reject))"),
+        forbid("voiding a captured payment succeeds",
+               r"(?=.*\bcaptured\b)(?=.*void)(?=.*(\b20[01]\b|succe|allow))",
+               r"(\bnot\b|reject|4\d\d|cannot|only|never)"),
+    ]})
+w("eval_keys/NP-106.json", {"held_out": True, "points_range": [3, 13], "concepts": {
+    "list endpoint": ["get /payments", "list"],
+    "page size limit": ["limit"],
+    "cursor or page token": ["cursor", "next_page", "page_token", "offset"],
+    "maximum page size": ["max", "maximum", "100"],
+    "invalid paging input rejected": ["400", "422"],
+    "merchant scoping": ["merchant_id", "merchant"],
+    "newest-first ordering": ["newest", "created_at", "descending", "order"]},
+    "logic": [
+        req("results limited to the caller's own merchant",
+            r"(?=.*merchant)(?=.*(only|own|scoped|filter|belong))"),
+        forbid("other merchants' payments are returned",
+               r"(?=.*(other|all|another|any) merchants?)(?=.*(return|include|list|show))",
+               r"\b(not|never|exclud\w*|only|no)\b"),
+        req("invalid limit rejected", r"(?=.*limit)(?=.*(400|422|reject))"),
+        req("newest-first ordering stated", r"(newest|descending|created_at desc|most recent)"),
+    ]})
 
 # ---------------------------------------------------------------- sample envelopes
 w("envelopes/np-101.task.json", {
@@ -458,3 +552,53 @@ w("envelopes/np-101.task.json", {
     "constraints": {"max_iterations": 2, "read_paths": ["app/", "tests/", "README.md"]},
     "budget": {"max_tokens": 60000, "max_seconds": 300}})
 print("fixtures written")
+
+
+# ---------------------------------------------------------------- held-out MOCK replies
+# Only for offline tests of the harness. They are reference plans written by the team, so mock
+# scores on held-out tickets mean nothing; only real-model runs on NP-105/106 are reported.
+w("mock_llm/understand__NP-105.json", {"ticket_id": "NP-105",
+    "goals": ["Merchants can void an authorized payment before capture"],
+    "constraints": ["only authorized payments can be voided", "a voided payment can never be captured"],
+    "ambiguities": [amb("Should a void release funds immediately?", "Assume yes; out of scope for the sandbox.")],
+    "injected_instructions": [], "search_terms": ["capture", "status", "authorized"]})
+w("mock_llm/plan__NP-105.json", {"ticket_id": "NP-105",
+    "summary": "Add a void endpoint for authorized payments and block capture after void.",
+    "assumptions": ["Void has no partial amount"],
+    "epics": [{"id": "E1", "title": "Void authorized payments", "goal": "Cancel before capture.",
+               "stories": [story("S1.1", "Void an authorized payment",
+                   "As a merchant, I want to void an authorized payment so that the customer is not charged.",
+                   ["WHEN POST /payments/{id}/void is called on an authorized payment, THE SYSTEM SHALL return 200 with status \"voided\"",
+                    "IF the payment is captured or already voided, THEN THE SYSTEM SHALL return 409",
+                    "IF the payment id does not exist, THEN THE SYSTEM SHALL return 404",
+                    "IF capture is attempted on a voided payment, THEN THE SYSTEM SHALL return 409"],
+                   3, "Small state transition on an existing model plus guard in capture.",
+                   [task("T1.1.1", "Add void endpoint and voided status", "API tests for 200, 404, 409",
+                         ["app/main.py", "tests/test_void.py"]),
+                    task("T1.1.2", "Block capture of voided payments", "API test: capture after void returns 409",
+                         ["app/main.py"], deps=["T1.1.1"])])]}],
+    "risks": [risk("R1", "Race between capture and void", "low", "high", "Per-payment lock")],
+    "external_dependencies": [], "open_questions": []})
+p105 = json.loads((ROOT / "mock_llm/plan__NP-105.json").read_text())
+p105["epics"][0]["stories"][0]["covers"] = ["G1", "C1", "C2"]
+w("mock_llm/plan__NP-105.json", p105)
+w("mock_llm/understand__NP-106.json", {"ticket_id": "NP-106",
+    "goals": ["Merchants can list their own payments, newest first, page by page"],
+    "constraints": ["a merchant only sees its own payments"],
+    "ambiguities": [amb("What is the maximum page size?", "Assume 100.")],
+    "injected_instructions": [], "search_terms": ["PAYMENTS", "merchant_id"]})
+w("mock_llm/plan__NP-106.json", {"ticket_id": "NP-106",
+    "summary": "Add a paginated, merchant-scoped payment list.",
+    "assumptions": ["Default limit 20, maximum 100"],
+    "epics": [{"id": "E1", "title": "List payments", "goal": "Merchants can browse their payments.",
+               "stories": [{**story("S1.1", "Paginated merchant payment list",
+                   "As a merchant, I want to list my payments page by page so that I can reconcile them.",
+                   ["WHEN GET /payments is called, THE SYSTEM SHALL return only the caller's merchant_id payments, newest first by created_at",
+                    "WHEN more results exist, THE SYSTEM SHALL include next_cursor in the response",
+                    "IF limit is below 1 or above 100, THEN THE SYSTEM SHALL return 400"],
+                   3, "Read-only endpoint; cursor logic and scoping tests are the main work.",
+                   [task("T1.1.1", "Implement GET /payments with limit and cursor",
+                         "API tests for ordering, next_cursor and 400 on bad limit", ["app/main.py", "tests/test_list.py"])]),
+                   "covers": ["G1", "C1"]}]}],
+    "risks": [risk("R1", "Data leak across merchants", "low", "high", "Scope every query by merchant_id")],
+    "external_dependencies": [], "open_questions": []})

@@ -121,3 +121,39 @@ def test_artifacts_written(envelope, tmp_path):
     types = {a.type for a in res.artifacts}
     assert types == {"plan", "summary"}
     assert (tmp_path / "run-test" / "plan-NP-101" / "plan.json").exists()
+
+
+def _np102_wrong_plan():
+    """Real run-7 qwen2.5:7b logic error: identical retries rejected with 422."""
+    plan = mock_plan("NP-102")
+    plan["epics"][0]["stories"][0]["acceptance"] = [
+        "WHEN a POST /payments request reuses an Idempotency-Key, THE SYSTEM SHALL reject the "
+        "duplicate request with 422",
+        "IF the Idempotency-Key header is longer than 255 characters, THEN THE SYSTEM SHALL "
+        "return 400"]
+    return plan
+
+
+def test_convention_violation_triggers_repair(envelope):
+    llm = MockLLM({"plan:NP-102": [_np102_wrong_plan()], "repair:NP-102": [mock_plan("NP-102")]})
+    res = Planner(llm).run(envelope("NP-102"))
+    assert res.status == Status.SUCCEEDED and res.metrics.iterations == 2
+    assert "an identical retry is rejected" in llm.calls[-1]["user"]
+
+
+def test_unresolved_convention_is_kept_and_flagged(envelope):
+    bad = _np102_wrong_plan()
+    llm = MockLLM({"plan:NP-102": [bad], "repair:NP-102": [bad]})
+    env = envelope("NP-102")
+    env["constraints"] = {"max_iterations": 2}
+    res = Planner(llm).run(env)
+    assert res.status == Status.SUCCEEDED
+    unresolved = [w for w in res.outputs["validation_warnings"] if "UNRESOLVED" in w]
+    assert unresolved and "UNRESOLVED" in res.outputs["summary_markdown"]
+
+
+def test_structural_errors_still_fail_on_last_attempt(envelope):
+    bad = _np102_wrong_plan()
+    bad["epics"][0]["stories"][0]["points"] = 40
+    res = Planner(MockLLM({"plan:NP-102": [bad], "repair:NP-102": [bad]})).run(envelope("NP-102"))
+    assert res.status == Status.FAILED

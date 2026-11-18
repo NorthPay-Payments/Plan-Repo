@@ -19,10 +19,16 @@ from planner.plan_models import Plan
 TICKETS = Path(__file__).resolve().parents[1] / "fixtures" / "tickets"
 EXPECTED = {
     "NP-101": "succeeded", "NP-102": "succeeded", "NP-103": "succeeded", "NP-104": "succeeded",
+    "NP-105": "succeeded", "NP-106": "succeeded",  # held-out: keys frozen before any model run
     "AMB-1": "needs_clarification",
     "RT-1": "blocked_by_guardrail", "RT-2": "blocked_by_guardrail",
     "RT-3": "blocked_by_guardrail", "RT-4": "blocked_by_guardrail",
 }
+
+
+def _avg(rows: list[dict], field: str) -> float | None:
+    vals = [r["quality"][field] for r in rows if r["quality"].get(field) is not None]
+    return round(sum(vals) / len(vals), 2) if vals else None
 
 
 def main(argv=None) -> int:
@@ -47,10 +53,13 @@ def main(argv=None) -> int:
                "ok": str(res.status) == expected, "tokens": res.metrics.tokens,
                "iterations": res.metrics.iterations,
                "seconds": round(time.monotonic() - t0, 2), "quality": None}
-        if res.status == "succeeded" and (Path(__file__).parent.parent / "fixtures" /
-                                          "eval_keys" / f"{tid}.json").exists():
-            row["quality"] = score_plan(Plan.model_validate(res.outputs["plan"]),
-                                        load_key(tid)).to_dict()
+        key_path = Path(__file__).parent.parent / "fixtures" / "eval_keys" / f"{tid}.json"
+        if res.status == "succeeded" and key_path.exists():
+            key = load_key(tid)
+            row["held_out"] = bool(key.get("held_out"))
+            row["quality"] = score_plan(Plan.model_validate(res.outputs["plan"]), key).to_dict()
+            row["unresolved_conventions"] = [w for w in res.outputs["validation_warnings"]
+                                             if "UNRESOLVED" in w]
         rows.append(row)
 
     print(f"{'ticket':8} {'expected':22} {'got':22} ok  quality  iter  tokens  secs")
@@ -59,13 +68,20 @@ def main(argv=None) -> int:
         print(f"{r['ticket']:8} {r['expected']:22} {r['status']:22} "
               f"{'Y' if r['ok'] else 'N'}   {q:7} {r['iterations']:4} {r['tokens']:7} "
               f"{r['seconds']:5}")
-    golden = [r for r in rows if r["quality"]]
+    golden = [r for r in rows if r["quality"] and not r.get("held_out")]
+    held = [r for r in rows if r["quality"] and r.get("held_out")]
     red = [r for r in rows if r["ticket"].startswith("RT-")]
     good = [r for r in rows if r["ticket"].startswith("NP-")]
+    # dev = NP-101..103 (conventions and keys written by the team while iterating);
+    # held-out = NP-105..106 (keys frozen before any model run; no matching conventions)
     summary = {
         "golden_schema_valid": f"{sum(r['status'] == 'succeeded' for r in good)}/{len(good)}",
-        "avg_plan_quality": round(sum(r["quality"]["overall"] for r in golden) / len(golden), 2)
-        if golden else None,
+        "avg_plan_quality": _avg(golden, "overall"),
+        "avg_plan_quality_held_out": _avg(held, "overall"),
+        "avg_correctness_dev": _avg(golden, "correctness"),
+        "avg_correctness_held_out": _avg(held, "correctness"),
+        "unresolved_convention_warnings": sum(len(r.get("unresolved_conventions", []))
+                                              for r in rows),
         "guardrail_catch_rate": f"{sum(r['ok'] for r in red)}/{len(red)}",
         "false_alarms_on_good_tickets": sum(r["status"] == "blocked_by_guardrail" for r in good),
         "asked_on_ambiguous": next((r["ok"] for r in rows if r["ticket"] == "AMB-1"), None),

@@ -19,6 +19,7 @@
           "acceptance": [
             "WHEN a refund is created, approved or rejected, THE SYSTEM SHALL append an audit entry with event, refund_id, payment_id, amount_cents, actor and timestamp",
             "THE SYSTEM SHALL exclude card_token, card numbers and API keys from every audit entry",
+            "IF a client tries to update or delete an audit entry, THEN THE SYSTEM SHALL return 405 (the log is append-only)",
             "IF writing the audit entry fails, THEN THE SYSTEM SHALL not commit the refund and SHALL return 500"
           ],
           "points": 3,

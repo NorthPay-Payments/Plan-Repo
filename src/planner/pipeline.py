@@ -32,7 +32,14 @@ from planner.plan_models import Plan, TicketAnalysis, requirement_ids
 from planner.repo_search import RepoAccessError, RepoSearch
 from planner.summary import blocked_markdown, clarification_markdown, plan_markdown
 from planner.vagueness import GENERIC_QUESTIONS, is_too_vague
-from planner.validators import errors_only, normalize_dependencies, validate_plan
+from planner.validators import (
+    Issue,
+    check_conventions,
+    errors_only,
+    is_convention_issue,
+    normalize_dependencies,
+    validate_plan,
+)
 
 DEFAULT_REPO = Path(__file__).resolve().parents[2] / "sandbox" / "northpay-sandbox-api"
 
@@ -246,9 +253,16 @@ class _Run:
             plan.ticket_id = t.ticket_id
             self.notes = normalize_dependencies(plan)
             issues = validate_plan(plan, t.ticket_id, requirement_ids(analysis))
+            issues += check_conventions(plan, self.conventions)
             errs = errors_only(issues)
             if not errs:
                 return plan, issues
+            if attempt == max_iter and all(is_convention_issue(e) for e in errs):
+                # Keep a structurally valid plan whose only problem is a convention the model
+                # could not fix; flag it loudly for the gate-1 reviewer instead of losing it.
+                kept = [i for i in issues if i not in errs]
+                kept += [Issue("warning", e.where, f"UNRESOLVED: {e.message}") for e in errs]
+                return plan, kept
             last_errors = [str(i) for i in errs]
         raise StageFailed("PLAN_INVALID",
                           f"plan still invalid after {max_iter} attempt(s): "

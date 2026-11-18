@@ -1,0 +1,64 @@
+{
+  "held_out": true,
+  "points_range": [
+    3,
+    13
+  ],
+  "concepts": {
+    "list endpoint": [
+      "get /payments",
+      "list"
+    ],
+    "page size limit": [
+      "limit"
+    ],
+    "cursor or page token": [
+      "cursor",
+      "next_page",
+      "page_token",
+      "offset"
+    ],
+    "maximum page size": [
+      "max",
+      "maximum",
+      "100"
+    ],
+    "invalid paging input rejected": [
+      "400",
+      "422"
+    ],
+    "merchant scoping": [
+      "merchant_id",
+      "merchant"
+    ],
+    "newest-first ordering": [
+      "newest",
+      "created_at",
+      "descending",
+      "order"
+    ]
+  },
+  "logic": [
+    {
+      "name": "results limited to the caller's own merchant",
+      "type": "require",
+      "pattern": "(?=.*merchant)(?=.*(only|own|scoped|filter|belong))"
+    },
+    {
+      "name": "other merchants' payments are returned",
+      "type": "forbid",
+      "pattern": "(?=.*(other|all|another|any) merchants?)(?=.*(return|include|list|show))",
+      "unless": "\\b(not|never|exclud\\w*|only|no)\\b"
+    },
+    {
+      "name": "invalid limit rejected",
+      "type": "require",
+      "pattern": "(?=.*limit)(?=.*(400|422|reject))"
+    },
+    {
+      "name": "newest-first ordering stated",
+      "type": "require",
+      "pattern": "(newest|descending|created_at desc|most recent)"
+    }
+  ]
+}

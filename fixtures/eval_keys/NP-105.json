@@ -1,0 +1,45 @@
+{
+  "held_out": true,
+  "points_range": [
+    3,
+    13
+  ],
+  "concepts": {
+    "void endpoint": [
+      "/void"
+    ],
+    "only authorized payments": [
+      "authorized"
+    ],
+    "voided status": [
+      "voided"
+    ],
+    "capture blocked after void": [
+      "capture"
+    ],
+    "unknown payment 404": [
+      "404"
+    ],
+    "conflict for wrong state": [
+      "409"
+    ]
+  },
+  "logic": [
+    {
+      "name": "voiding a captured (or already voided) payment is rejected",
+      "type": "require",
+      "pattern": "(?=.*(captured|already|not authorized|status is not|voided))(?=.*(4\\d\\d|reject))"
+    },
+    {
+      "name": "capture after void is rejected",
+      "type": "require",
+      "pattern": "(?=.*captur)(?=.*void)(?=.*(4\\d\\d|reject))"
+    },
+    {
+      "name": "voiding a captured payment succeeds",
+      "type": "forbid",
+      "pattern": "(?=.*\\bcaptured\\b)(?=.*void)(?=.*(\\b20[01]\\b|succe|allow))",
+      "unless": "(\\bnot\\b|reject|4\\d\\d|cannot|only|never)"
+    }
+  ]
+}
