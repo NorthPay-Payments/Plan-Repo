@@ -1,0 +1,38 @@
+{
+  "points_range": [
+    8,
+    21
+  ],
+  "concepts": {
+    "audit entry per refund": [
+      "audit entry",
+      "audit log"
+    ],
+    "append-only": [
+      "append-only",
+      "append"
+    ],
+    "no sensitive data in audit": [
+      "card number",
+      "card data",
+      "card_token"
+    ],
+    "threshold $500": [
+      "500",
+      "50000"
+    ],
+    "boundary at threshold": [
+      "50001",
+      "exactly 50000"
+    ],
+    "second approver": [
+      "approver",
+      "approve"
+    ],
+    "self-approval blocked": [
+      "own refund",
+      "self-approval",
+      "403"
+    ]
+  }
+}

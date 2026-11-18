@@ -1,0 +1,57 @@
+<!--
+NorthPay engineering conventions (simulated). This plays the role of a team's API guidelines /
+long-term project memory. The Planner retrieves only the sections relevant to a ticket.
+Format: "## <title>" then a "keywords:" line, then the rules. Keep each section short.
+NOTE: these rules overlap with the plan-quality answer keys; see ADR 0008 before quoting scores.
+-->
+
+## Money
+keywords: amount, money, payment, refund, capture, price, $, cents, balance
+- Store and compute money as integer minor units (`amount_cents`), never floating point.
+- Amounts must be > 0. Reject more than 2 decimal places at the API edge with 422.
+- State boundaries explicitly in acceptance criteria: the exact limit and one cent past it.
+
+## Refunds
+keywords: refund
+- Only captured payments can be refunded; otherwise 409. Unknown payment id: 404.
+- Sum of refunds must never exceed the captured amount: refundable balance =
+  captured amount minus earlier refunds. Over the balance: 422 and nothing is created.
+- A refund equal to the refundable balance exactly is accepted; one cent more is rejected.
+- Check-and-create must be atomic per payment (lock) so concurrent refunds cannot over-refund.
+- Successful refund: 201 with `refund_id`, `amount_cents`, `remaining_refundable`.
+
+## Idempotency
+keywords: idempoten, retry, retried, duplicate, replay
+- Clients send an `Idempotency-Key` HTTP header; the server never generates the key.
+- Keys are scoped per merchant (`merchant_id` + key).
+- Same key + same request body: replay the original status code and response body; create
+  nothing new.
+- Same key + different body: 422 with error code `idempotency_key_reused` (compare a SHA-256
+  hash of the canonical body).
+- While the first request with a key is still in flight: 409 with a `Retry-After` header.
+- Keys expire after 24 hours.
+
+## Audit log
+keywords: audit, compliance, log entry, trail
+- The audit log is append-only: entries are never updated or deleted, and there is no capacity
+  limit that overwrites entries.
+- Each entry: `event`, `actor`, `timestamp`, related ids, `amount_cents`.
+- Never store card numbers, `card_token`, API keys or secrets in audit entries.
+- If the audit write fails, the business operation is not committed (return 500).
+
+## Approvals
+keywords: approv, approver, threshold, second, sign-off, four-eyes
+- Threshold rules name the exact comparison and test both sides (e.g. "over $500" means
+  50000 cents is allowed without approval and 50001 cents needs approval).
+- Items needing approval are created as `pending_approval` and have no financial effect
+  until approved.
+- The approver must be a different user from the requester (self-approval: 403).
+- Approve and reject are explicit endpoints; both write audit entries naming the approver.
+
+## Webhooks
+keywords: webhook, callback, signed, signature, event delivery
+- Sign with HMAC-SHA256 over `timestamp + "." + body` using a per-merchant secret; send it in a
+  `NorthPay-Signature` header with the timestamp so receivers can reject replays (5 minutes).
+- Non-2xx response or 5 s timeout: retry with exponential backoff, at most 5 attempts, then mark
+  the event `failed` for manual replay.
+- Never log webhook secrets.

@@ -1,0 +1,10 @@
+# Dependency allow-list (default). Anything not listed is blocked until verified.
+fastapi
+pydantic
+uvicorn
+httpx
+pytest
+pytest-cov
+hypothesis
+sqlalchemy
+alembic

@@ -1,0 +1,179 @@
+"""Rule-based plan checks: EARS acceptance criteria, INVEST heuristics, structural integrity.
+
+These run after schema validation. Errors trigger a repair pass; warnings are reported.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+from planner.plan_models import FIBONACCI_POINTS, Plan
+
+_SHALL = r",?\s*THE SYSTEM SHALL\s+\S+"
+EARS_PATTERNS = {
+    "event": re.compile(rf"^WHEN\s+.+?{_SHALL}", re.I | re.S),
+    "state": re.compile(rf"^WHILE\s+.+?{_SHALL}", re.I | re.S),
+    "unwanted": re.compile(rf"^IF\s+.+?,?\s*THEN{_SHALL}", re.I | re.S),
+    "optional": re.compile(rf"^WHERE\s+.+?{_SHALL}", re.I | re.S),
+    "ubiquitous": re.compile(r"^THE SYSTEM SHALL\s+\S+", re.I),
+}
+STORY_FORMAT = re.compile(r"^As an? .+?, I want .+? so that .+", re.I | re.S)
+MAX_STORY_POINTS = 8  # INVEST "Small": anything bigger must be split
+# A testable criterion names something a test can check: a number or status code, a path, a
+# quoted value, a code identifier (snake_case / camelCase), or an HTTP header (Idempotency-Key).
+CONCRETE_ANCHOR = re.compile(
+    r"\d|/\w|[\"'`]|\b[a-z]+_[a-z0-9_]+\b|\b[a-z]+[A-Z]\w*\b|\b[A-Z][a-z]+-[A-Z][a-z]+\b")
+VAGUE_WORDS = re.compile(r"\b(fast|quickly|user[- ]friendly|robust|appropriate|etc\.?|properly)\b",
+                         re.I)
+
+
+@dataclass(frozen=True)
+class Issue:
+    severity: Literal["error", "warning"]
+    where: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"[{self.severity}] {self.where}: {self.message}"
+
+
+def normalize_dependencies(plan: Plan) -> list[str]:
+    """Clean dependency ids in place and return notes for the reviewer.
+
+    Small models often put task ids or invented ids (S1.1.1) in depends_on. Intent is clear
+    enough to fix in code: a task id in a story's depends_on means that task's story; ids that
+    match nothing are dropped; self-references are dropped.
+    """
+    story_ids = {s.id for s in plan.stories()}
+    owner = {t.id: s.id for s in plan.stories() for t in s.tasks}
+    notes: list[str] = []
+    for s in plan.stories():
+        fixed: list[str] = []
+        for dep in s.depends_on:
+            target = owner.get(dep, dep)
+            if target not in story_ids:
+                notes.append(f"{s.id}: dropped unknown dependency {dep!r}")
+                continue
+            if target != dep:
+                notes.append(f"{s.id}: depends_on {dep} (a task) normalised to its story {target}")
+            if target != s.id and target not in fixed:
+                fixed.append(target)
+        s.depends_on = fixed
+        for t in s.tasks:
+            kept = [d for d in t.depends_on if d in owner and d != t.id]
+            for d in set(t.depends_on) - set(kept):
+                notes.append(f"{t.id}: dropped unknown task dependency {d!r}")
+            t.depends_on = list(dict.fromkeys(kept))
+    return notes
+
+
+def ears_kind(criterion: str) -> str | None:
+    text = criterion.strip()
+    for kind, pat in EARS_PATTERNS.items():
+        if pat.search(text):
+            return kind
+    return None
+
+
+def validate_plan(plan: Plan, ticket_id: str,
+                  requirements: dict[str, str] | None = None) -> list[Issue]:
+    """`requirements` (id -> text, from the ticket analysis) must each be covered by a story."""
+    issues: list[Issue] = []
+    if plan.ticket_id != ticket_id:
+        issues.append(Issue("error", "plan", f"ticket_id {plan.ticket_id!r} != {ticket_id!r}"))
+
+    ids: dict[str, str] = {}
+    def claim(kind: str, id_: str):
+        if id_ in ids:
+            issues.append(Issue("error", id_, f"duplicate id (also a {ids[id_]})"))
+        ids[id_] = kind
+
+    for epic in plan.epics:
+        claim("epic", epic.id)
+        for story in epic.stories:
+            claim("story", story.id)
+            for task in story.tasks:
+                claim("task", task.id)
+
+    for story in plan.stories():
+        where = story.id
+        if not STORY_FORMAT.match(story.text.strip()):
+            issues.append(Issue("error", where,
+                                'story text must read "As a <role>, I want <capability> '
+                                'so that <benefit>"'))
+        if story.points not in FIBONACCI_POINTS:
+            issues.append(Issue("error", where,
+                                f"points {story.points} not in {list(FIBONACCI_POINTS)}"))
+        elif story.points > MAX_STORY_POINTS:
+            issues.append(Issue("error", where,
+                                f"{story.points} points is too large (INVEST: Small); split it"))
+        for i, ac in enumerate(story.acceptance, 1):
+            if ears_kind(ac) is None:
+                issues.append(Issue("error", f"{where}.AC{i}",
+                                    f"not EARS-style (WHEN/WHILE/IF..THEN/WHERE ... "
+                                    f"THE SYSTEM SHALL ...): {ac[:80]!r}"))
+            elif not CONCRETE_ANCHOR.search(ac):
+                # Warning, not error: measured on qwen2.5:7b, repairs could not fix vague
+                # criteria and whole plans were lost. The gate-1 reviewer sees these, and the
+                # rubric still scores them down (ADR 0007).
+                issues.append(Issue("warning", f"{where}.AC{i}",
+                                    "not testable: name a status code, amount, field, path or "
+                                    f"header a test can check: {ac[:80]!r}"))
+            elif VAGUE_WORDS.search(ac):
+                issues.append(Issue("warning", f"{where}.AC{i}",
+                                    f"vague, hard-to-test wording: {ac[:80]!r}"))
+        for dep in story.depends_on:
+            if ids.get(dep) != "story":
+                issues.append(Issue("error", where, f"depends_on {dep!r} is not a story id"))
+            if dep == story.id:
+                issues.append(Issue("error", where, "story depends on itself"))
+        for task in story.tasks:
+            for dep in task.depends_on:
+                if ids.get(dep) != "task":
+                    issues.append(Issue("error", task.id, f"depends_on {dep!r} is not a task id"))
+
+    if requirements:
+        covered = {c for s in plan.stories() for c in s.covers}
+        for story in plan.stories():
+            for c in story.covers:
+                if c not in requirements:
+                    issues.append(Issue("error", story.id, f"covers unknown requirement {c!r}"))
+        for rid, text in requirements.items():
+            if rid not in covered:
+                issues.append(Issue("error", rid,
+                                    f"requirement not covered by any story: {text!r}. Add "
+                                    f"acceptance criteria for it and list {rid} in that "
+                                    "story's covers"))
+
+    if _has_cycle(plan):
+        issues.append(Issue("error", "plan", "dependency cycle between stories or tasks"))
+    if not plan.risks:
+        issues.append(Issue("warning", "plan", "no risks identified"))
+    return issues
+
+
+def _has_cycle(plan: Plan) -> bool:
+    graph: dict[str, list[str]] = {}
+    for s in plan.stories():
+        graph[s.id] = list(s.depends_on)
+        for t in s.tasks:
+            graph[t.id] = list(t.depends_on)
+    state: dict[str, int] = {}
+
+    def visit(n: str) -> bool:
+        if state.get(n) == 1:
+            return True
+        if state.get(n) == 2:
+            return False
+        state[n] = 1
+        if any(visit(m) for m in graph.get(n, []) if m in graph):
+            return True
+        state[n] = 2
+        return False
+
+    return any(visit(n) for n in graph)
+
+
+def errors_only(issues: list[Issue]) -> list[Issue]:
+    return [i for i in issues if i.severity == "error"]

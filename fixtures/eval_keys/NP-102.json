@@ -1,0 +1,31 @@
+{
+  "points_range": [
+    5,
+    21
+  ],
+  "concepts": {
+    "idempotency key header": [
+      "idempotency-key"
+    ],
+    "replay returns original": [
+      "original payment",
+      "replay"
+    ],
+    "no duplicate payment": [
+      "exactly 1 payment",
+      "no new payment",
+      "duplicate"
+    ],
+    "key reuse with different body": [
+      "different body",
+      "reuse"
+    ],
+    "concurrency": [
+      "concurrent"
+    ],
+    "key expiry": [
+      "24 hours",
+      "expire"
+    ]
+  }
+}

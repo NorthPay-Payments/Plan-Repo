@@ -1,0 +1,6 @@
+{
+  "ticket_id": "NP-101",
+  "title": "Add partial refunds",
+  "description": "Add POST /payments/{id}/refunds so merchants can refund part of a captured payment. A refund may not exceed the captured amount minus earlier refunds.",
+  "source": "product"
+}

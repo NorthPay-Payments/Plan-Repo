@@ -1,0 +1,72 @@
+import httpx
+import pytest
+
+from planner.llm import LLMError, build_llm
+from planner.llm.base import LLMResponse
+from planner.llm.mock import MockLLM
+from planner.llm.ollama import OllamaClient
+from planner.llm.replay import RecordReplayLLM
+
+
+class Counting:
+    model = "fake"
+
+    def __init__(self):
+        self.n = 0
+
+    def complete(self, system, user, *, json_schema=None, tag=""):
+        self.n += 1
+        return LLMResponse("{}", 10, 5, self.model)
+
+
+def test_record_then_replay(tmp_path):
+    inner = Counting()
+    rec = RecordReplayLLM(inner, tmp_path)
+    rec.complete("s", "u")
+    assert rec.complete("s", "u").cached and inner.n == 1
+    rep = RecordReplayLLM(None, tmp_path, mode="replay", model="fake")
+    assert rep.complete("s", "u").text == "{}"
+    with pytest.raises(LLMError):
+        rep.complete("s", "different prompt")
+
+
+def test_mock_sequences_and_missing_tag():
+    m = MockLLM({"a": ["1", "2"]}, fixtures_dir=None)
+    assert [m.complete("", "", tag="a").text for _ in range(3)] == ["1", "2", "2"]
+    with pytest.raises(LLMError):
+        m.complete("", "", tag="b")
+
+
+def test_factory(monkeypatch):
+    assert isinstance(build_llm("mock"), MockLLM)
+    with pytest.raises(ValueError):
+        build_llm("gpt")
+
+
+def test_ollama_client_parses_response(monkeypatch):
+    def fake_post(url, json, timeout):
+        assert url.endswith("/api/chat") and json["options"]["temperature"] == 0
+        return httpx.Response(200, json={"message": {"content": "{}"}, "prompt_eval_count": 7,
+                                         "eval_count": 3}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx, "post", fake_post)
+    r = OllamaClient(model="m").complete("s", "u")
+    assert r.text == "{}" and r.tokens == 10
+
+
+def test_ollama_down_raises_llm_error(monkeypatch):
+    def boom(*a, **k):
+        raise httpx.ConnectError("refused")
+    monkeypatch.setattr(httpx, "post", boom)
+    with pytest.raises(LLMError, match="Ollama request failed"):
+        OllamaClient(model="m").complete("s", "u")
+
+
+def test_ollama_runaway_output_raises(monkeypatch):
+    def fake_post(url, json, timeout):
+        assert json["options"]["num_predict"] == 4096
+        return httpx.Response(200, json={"message": {"content": "[\"S1.1.1\", "},
+                                         "done_reason": "length"},
+                              request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx, "post", fake_post)
+    with pytest.raises(LLMError, match="token cap"):
+        OllamaClient(model="m").complete("s", "u")

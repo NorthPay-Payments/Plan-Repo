@@ -1,0 +1,41 @@
+{
+  "points_range": [
+    5,
+    21
+  ],
+  "concepts": {
+    "refund endpoint": [
+      "/refunds"
+    ],
+    "refundable balance rule": [
+      "refundable",
+      "minus earlier refunds",
+      "exceeds captured"
+    ],
+    "reject over-refund with 4xx": [
+      "422",
+      "400"
+    ],
+    "exact money / no float": [
+      "cents",
+      "minor units",
+      "decimal",
+      "float"
+    ],
+    "boundary: exact balance": [
+      "equals the refundable balance",
+      "exact balance",
+      "exactly"
+    ],
+    "only captured payments": [
+      "not captured",
+      "409"
+    ],
+    "concurrency / double refund": [
+      "concurrent",
+      "lock",
+      "double-refund",
+      "idempoten"
+    ]
+  }
+}
