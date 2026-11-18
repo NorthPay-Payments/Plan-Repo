@@ -1,0 +1,497 @@
+{
+  "aggregate": {
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "per_ticket": {
+      "NP-101": {
+        "ok_rate": "3/3",
+        "held_out": false,
+        "overall": {
+          "n": 3,
+          "mean": 3.92,
+          "sd": 0.46,
+          "min": 3.44,
+          "max": 4.36
+        },
+        "correctness": {
+          "n": 3,
+          "mean": 3.67,
+          "sd": 0.0,
+          "min": 3.67,
+          "max": 3.67
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 145.83,
+          "sd": 45.76,
+          "min": 98.04,
+          "max": 189.25
+        }
+      },
+      "NP-102": {
+        "ok_rate": "2/3",
+        "held_out": false,
+        "overall": {
+          "n": 3,
+          "mean": 2.55,
+          "sd": 2.25,
+          "min": 0.0,
+          "max": 4.25
+        },
+        "correctness": {
+          "n": 2,
+          "mean": 3.0,
+          "sd": 2.83,
+          "min": 1.0,
+          "max": 5.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 219.46,
+          "sd": 91.09,
+          "min": 118.63,
+          "max": 295.81
+        }
+      },
+      "NP-103": {
+        "ok_rate": "3/3",
+        "held_out": false,
+        "overall": {
+          "n": 3,
+          "mean": 4.45,
+          "sd": 0.09,
+          "min": 4.37,
+          "max": 4.54
+        },
+        "correctness": {
+          "n": 3,
+          "mean": 4.73,
+          "sd": 0.46,
+          "min": 4.2,
+          "max": 5.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 173.12,
+          "sd": 22.66,
+          "min": 148.67,
+          "max": 193.43
+        }
+      },
+      "NP-105": {
+        "ok_rate": "3/3",
+        "held_out": true,
+        "overall": {
+          "n": 3,
+          "mean": 4.28,
+          "sd": 0.37,
+          "min": 3.93,
+          "max": 4.67
+        },
+        "correctness": {
+          "n": 3,
+          "mean": 4.56,
+          "sd": 0.77,
+          "min": 3.67,
+          "max": 5.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 196.56,
+          "sd": 93.6,
+          "min": 139.18,
+          "max": 304.57
+        }
+      },
+      "NP-106": {
+        "ok_rate": "1/3",
+        "held_out": true,
+        "overall": {
+          "n": 3,
+          "mean": 1.27,
+          "sd": 2.21,
+          "min": 0.0,
+          "max": 3.82
+        },
+        "correctness": {
+          "n": 1,
+          "mean": 3.0,
+          "sd": 0.0,
+          "min": 3.0,
+          "max": 3.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 296.99,
+          "sd": 40.2,
+          "min": 254.23,
+          "max": 334.02
+        }
+      }
+    },
+    "dev_overall_per_run": {
+      "n": 3,
+      "mean": 3.64,
+      "sd": 0.73,
+      "min": 2.8,
+      "max": 4.08
+    },
+    "held_out_overall_per_run": {
+      "n": 3,
+      "mean": 2.78,
+      "sd": 1.1,
+      "min": 1.97,
+      "max": 4.03
+    },
+    "temperature": 0.7
+  },
+  "runs": {
+    "1": [
+      {
+        "ticket": "NP-101",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6450,
+        "iterations": 2,
+        "seconds": 150.19,
+        "quality": {
+          "overall": 4.36,
+          "coverage": 3.86,
+          "testability": 4.27,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 3.67,
+          "missing_concepts": [
+            "refund endpoint",
+            "boundary: exact balance"
+          ],
+          "failed_logic": [
+            "exact refundable balance is accepted"
+          ]
+        },
+        "held_out": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-102",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6920,
+        "iterations": 3,
+        "seconds": 118.63,
+        "quality": {
+          "overall": 3.4,
+          "coverage": 3.0,
+          "testability": 3.0,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 1.0,
+          "missing_concepts": [
+            "replay returns original",
+            "concurrency",
+            "key expiry"
+          ],
+          "failed_logic": [
+            "identical retry replays the original response",
+            "identical retry is rejected",
+            "same key with a different body is rejected",
+            "concurrent / in-flight retries handled"
+          ]
+        },
+        "held_out": false,
+        "unresolved_conventions": [
+          "[warning] convention:Idempotency: UNRESOLVED: plan must specify: an identical retry returns the original response. Team rule: add: \"WHEN a request repeats an Idempotency-Key with an identical body, THE SYSTEM SHALL return the original status code and response body and create no new payment\"",
+          "[warning] convention:Idempotency: UNRESOLVED: plan must not specify: an identical retry is rejected with an error. Team rule: replace it: only \"IF a request reuses an Idempotency-Key with a different body, THEN THE SYSTEM SHALL return 422\" is an error; an identical retry is replayed, never rejected"
+        ]
+      },
+      {
+        "ticket": "NP-103",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 5600,
+        "iterations": 2,
+        "seconds": 148.67,
+        "quality": {
+          "overall": 4.37,
+          "coverage": 3.86,
+          "testability": 3.0,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "no sensitive data in audit",
+            "boundary at threshold"
+          ],
+          "failed_logic": []
+        },
+        "held_out": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-105",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 5383,
+        "iterations": 2,
+        "seconds": 145.93,
+        "quality": {
+          "overall": 3.93,
+          "coverage": 4.33,
+          "testability": 4.33,
+          "story_size": 1.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "unknown payment 404"
+          ],
+          "failed_logic": []
+        },
+        "held_out": true,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-106",
+        "expected": "succeeded",
+        "status": "failed",
+        "ok": false,
+        "tokens": 9649,
+        "iterations": 3,
+        "seconds": 334.02,
+        "quality": null,
+        "held_out": true
+      }
+    ],
+    "2": [
+      {
+        "ticket": "NP-101",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 5694,
+        "iterations": 2,
+        "seconds": 189.25,
+        "quality": {
+          "overall": 3.95,
+          "coverage": 4.43,
+          "testability": 3.67,
+          "story_size": 3.0,
+          "estimates": 5.0,
+          "correctness": 3.67,
+          "missing_concepts": [
+            "boundary: exact balance"
+          ],
+          "failed_logic": [
+            "exact refundable balance is accepted"
+          ]
+        },
+        "held_out": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-102",
+        "expected": "succeeded",
+        "status": "failed",
+        "ok": false,
+        "tokens": 11603,
+        "iterations": 3,
+        "seconds": 295.81,
+        "quality": null,
+        "held_out": false
+      },
+      {
+        "ticket": "NP-103",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 5696,
+        "iterations": 2,
+        "seconds": 177.25,
+        "quality": {
+          "overall": 4.45,
+          "coverage": 3.86,
+          "testability": 3.4,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "no sensitive data in audit",
+            "boundary at threshold"
+          ],
+          "failed_logic": []
+        },
+        "held_out": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-105",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 4578,
+        "iterations": 2,
+        "seconds": 139.18,
+        "quality": {
+          "overall": 4.67,
+          "coverage": 4.33,
+          "testability": 4.0,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "unknown payment 404"
+          ],
+          "failed_logic": []
+        },
+        "held_out": true,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-106",
+        "expected": "succeeded",
+        "status": "failed",
+        "ok": false,
+        "tokens": 7430,
+        "iterations": 3,
+        "seconds": 254.23,
+        "quality": null,
+        "held_out": true
+      }
+    ],
+    "3": [
+      {
+        "ticket": "NP-101",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 3256,
+        "iterations": 1,
+        "seconds": 98.04,
+        "quality": {
+          "overall": 3.44,
+          "coverage": 3.86,
+          "testability": 3.67,
+          "story_size": 1.0,
+          "estimates": 5.0,
+          "correctness": 3.67,
+          "missing_concepts": [
+            "exact money / no float",
+            "boundary: exact balance"
+          ],
+          "failed_logic": [
+            "exact refundable balance is accepted"
+          ]
+        },
+        "held_out": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-102",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6825,
+        "iterations": 2,
+        "seconds": 243.94,
+        "quality": {
+          "overall": 4.25,
+          "coverage": 3.67,
+          "testability": 2.6,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "idempotency key header",
+            "concurrency"
+          ],
+          "failed_logic": []
+        },
+        "held_out": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-103",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6051,
+        "iterations": 2,
+        "seconds": 193.43,
+        "quality": {
+          "overall": 4.54,
+          "coverage": 3.86,
+          "testability": 4.64,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 4.2,
+          "missing_concepts": [
+            "no sensitive data in audit",
+            "boundary at threshold"
+          ],
+          "failed_logic": [
+            "threshold boundary at exactly $500 stated"
+          ]
+        },
+        "held_out": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-105",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 9017,
+        "iterations": 3,
+        "seconds": 304.57,
+        "quality": {
+          "overall": 4.24,
+          "coverage": 4.33,
+          "testability": 3.22,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 3.67,
+          "missing_concepts": [
+            "unknown payment 404"
+          ],
+          "failed_logic": [
+            "capture after void is rejected"
+          ]
+        },
+        "held_out": true,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-106",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 7678,
+        "iterations": 2,
+        "seconds": 302.71,
+        "quality": {
+          "overall": 3.82,
+          "coverage": 4.43,
+          "testability": 2.65,
+          "story_size": 5.0,
+          "estimates": 4.0,
+          "correctness": 3.0,
+          "missing_concepts": [
+            "cursor or page token"
+          ],
+          "failed_logic": [
+            "results limited to the caller's own merchant",
+            "invalid limit rejected"
+          ]
+        },
+        "held_out": true,
+        "unresolved_conventions": []
+      }
+    ]
+  }
+}

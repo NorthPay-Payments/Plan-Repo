@@ -9,7 +9,11 @@ from planner.llm.base import LLMError, LLMResponse
 
 
 class OllamaClient:
-    def __init__(self, model: str | None = None, host: str | None = None, timeout: float = 600):
+    def __init__(self, model: str | None = None, host: str | None = None, timeout: float = 600,
+                 *, seed: int | None = None, temperature: float | None = None):
+        self.seed = seed if seed is not None else int(os.getenv("PLANNER_OLLAMA_SEED", "7"))
+        self.temperature = (temperature if temperature is not None
+                            else float(os.getenv("PLANNER_OLLAMA_TEMPERATURE", "0")))
         self.model = model or os.getenv("PLANNER_OLLAMA_MODEL", "qwen2.5:7b")
         self.host = (host or os.getenv("OLLAMA_HOST", "http://localhost:11434")).rstrip("/")
         self.timeout = timeout
@@ -25,7 +29,7 @@ class OllamaClient:
             "format": json_schema or "json",
             # 8k context fits our ~3-4k token prompts with room for the reply; keep_alive keeps
             # the model loaded between tickets so an eval run does not pay load time per call.
-            "options": {"temperature": 0, "seed": 7, "num_ctx": 8192,
+            "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": 8192,
                         "num_predict": self.max_output_tokens},
             "keep_alive": "30m",
         }
@@ -44,3 +48,7 @@ class OllamaClient:
             completion_tokens=data.get("eval_count", 0),
             model=self.model,
         )
+
+    @property
+    def sampling(self) -> dict:
+        return {"temperature": self.temperature, "seed": self.seed}

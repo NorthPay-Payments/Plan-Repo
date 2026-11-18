@@ -71,3 +71,42 @@ def test_ollama_runaway_output_raises(monkeypatch):
     monkeypatch.setattr(httpx, "post", fake_post)
     with pytest.raises(LLMError, match="token cap"):
         OllamaClient(model="m").complete("s", "u")
+
+
+def test_ollama_sends_configured_seed_and_temperature(monkeypatch):
+    seen = {}
+
+    def fake_post(url, json, timeout):
+        seen.update(json["options"])
+        return httpx.Response(200, json={"message": {"content": "{}"}},
+                              request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx, "post", fake_post)
+    OllamaClient(seed=3, temperature=0.7).complete("s", "u")
+    assert seen["seed"] == 3 and seen["temperature"] == 0.7
+
+
+def test_default_sampling_is_greedy_seed_7(monkeypatch):
+    monkeypatch.delenv("PLANNER_OLLAMA_SEED", raising=False)
+    monkeypatch.delenv("PLANNER_OLLAMA_TEMPERATURE", raising=False)
+    assert OllamaClient().sampling == {"temperature": 0.0, "seed": 7}
+
+
+class _Sampler:
+    model = "m"
+
+    def __init__(self, seed, temperature=0.7):
+        self.sampling = {"temperature": temperature, "seed": seed}
+        self.calls = 0
+
+    def complete(self, system, user, *, json_schema=None, tag=""):
+        self.calls += 1
+        return LLMResponse(f"seed{self.sampling['seed']}", 1, 1, "m")
+
+
+def test_cache_key_separates_seeds_but_keeps_default_recordings(tmp_path):
+    a, b = _Sampler(1), _Sampler(2)
+    RecordReplayLLM(a, tmp_path).complete("s", "u")
+    assert RecordReplayLLM(b, tmp_path).complete("s", "u").text == "seed2"  # no cross-seed hit
+    default = RecordReplayLLM(_Sampler(7, 0.0), tmp_path)
+    legacy = RecordReplayLLM(None, tmp_path, mode="replay", model="m")
+    assert default._key("s", "u", None) == legacy._key("s", "u", None)

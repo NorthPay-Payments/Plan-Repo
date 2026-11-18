@@ -26,4 +26,8 @@ that identical idempotent retries are *rejected* (the opposite of the ticket's i
   A human reviewer spot-checks 1 in 3 plans per sprint and records disagreements.
 - The executable conventions (`knowledge/*.md` `check:` lines) overlap the dev-set logic checks,
   so dev-set correctness is partly by construction. Use the held-out numbers when comparing.
+- **Noise (S6.7, measured):** across 3 seeds at temperature 0.7, a succeeded plan's quality
+  varies by about ±0.1–0.5, but 3 of 15 runs failed outright and scored 0, so set averages swing
+  by about ±0.7–1.1. Compare configurations with `python -m eval.run_eval --seeds 1 2 3
+  --temperature 0.7`, never with single runs.
 - Scores on the **mock** LLM measure hand-written reference plans, not the agent.

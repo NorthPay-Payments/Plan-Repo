@@ -61,6 +61,8 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 | `PLANNER_LLM` | `mock` | `mock`, `ollama`, or `replay` |
 | `PLANNER_OLLAMA_MODEL` | `qwen2.5:7b` | Ollama model tag |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server |
+| `PLANNER_OLLAMA_TEMPERATURE` | `0` | sampling temperature (0 = greedy, reproducible) |
+| `PLANNER_OLLAMA_SEED` | `7` | sampling seed (only matters when temperature > 0) |
 | `PLANNER_LLM_RECORD` | `1` | record Ollama replies to the cache |
 | `PLANNER_LLM_CACHE` | `.llm_cache` | record/replay directory |
 | `NORTHPAY_REPO_PATH` | stand-in sandbox | repository the Planner may read |
@@ -78,7 +80,7 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 | `sandbox/` | stand-in NorthPay Sandbox API (temporary) |
 | `AI_LOG.md` | AI usage log (brief §9) |
 
-## Current results (real model: Ollama qwen2.5:7b on an Apple M4, temperature 0)
+## Current results (real model: Ollama qwen2.5:7b on an Apple M4, temperature 0 unless noted)
 Raw data: `eval/results/*.json`. Mock-LLM numbers are not reported (they score hand-written plans).
 
 **Dev set** = NP-101..103 (team iterated prompts/conventions against them; expect optimism).
@@ -96,10 +98,34 @@ re-scored rows are comparable.
 
 All runs: AMB-1 asks questions; RT-1..4 blocked; 0 false alarms.
 
-**What these numbers do and do not show**
-- **Noise dominates.** Between runs 8 and 9 the held-out prompts only *lost* irrelevant rules,
-  yet held-out quality moved from 4.30 to 3.09. One run per ticket on 2–3 tickets cannot separate
-  real improvements from noise. Claims need several runs (seeds) per ticket.
+### Noise study (S6.7): 3 seeds × 5 tickets, temperature 0.7, prompts 0.6.0
+Raw data: `eval/results/noise-study-t0.7.json`. A failed run counts as 0 so failures stay visible.
+At temperature 0 the seed changes nothing (greedy decoding), so the study samples at 0.7 to see
+how fragile the output is.
+
+| Ticket | Set | Succeeded | Quality mean ± sd (min–max) | Correctness (succeeded runs) |
+|---|---|---|---|---|
+| NP-101 | dev | 3/3 | 3.92 ± 0.46 (3.44–4.36) | 3.67, 3.67, 3.67 |
+| NP-102 | dev | 2/3 | 2.55 ± 2.25 (0–4.25) | 1.0, 5.0 |
+| NP-103 | dev | 3/3 | 4.45 ± 0.09 (4.37–4.54) | 5.0, 5.0, 4.2 |
+| NP-105 | held-out | 3/3 | 4.28 ± 0.37 (3.93–4.67) | 5.0, 5.0, 3.67 |
+| NP-106 | held-out | 1/3 | 1.27 ± 2.21 (0–3.82) | 3.0 |
+
+Set average per run: dev 3.64 ± 0.73 (2.80–4.08); held-out 2.78 ± 1.10 (1.97–4.03).
+Plans succeeded 12/15 times (80%).
+
+**What the study shows**
+- **Whether a plan succeeds matters far more than how good it is.** When a plan succeeds, its
+  quality moves only about ±0.1–0.5. The big swings come from runs that fail validation after 3
+  repairs: a story-dependency cycle (NP-106), a pagination goal no story covers (NP-106), and a
+  badly formed epic id (NP-102). Our checks were right each time; the model slipped.
+- **A change of under about 0.5 in one ticket's quality, or under about 1.0 in a set average, is
+  noise** at n = 1–3. Runs 8→9 (held-out 4.30 → 3.09) fall inside that range, as suspected.
+- **NP-102's logic error is a coin flip, not a fixed habit.** One sample rejected identical
+  retries (correctness 1.0) and another replayed them correctly (5.0).
+- **Limits:** only 3 seeds, and sampling at 0.7 is noisier than the temperature-0 setting used
+  in production, so this measures how fragile the model is rather than exact production
+  variance.
 - **Honest current estimate:** about 3.1–4.3 on unseen tickets and about 4.2 on the dev set.
   The 4.41 from run 7 was inflated by a rubric that ignored logic and by conventions that mirror
   the dev keys.
@@ -113,7 +139,8 @@ All runs: AMB-1 asks questions; RT-1..4 blocked; 0 false alarms.
 ~8 tokens/s on this laptop, so expect ~20–30 min for a full eval. Use `PLANNER_LLM=replay` for demos.
 
 ## What I would do next
-1. Measure noise: 3–5 seeded runs per ticket and report mean ± spread before claiming any gain.
+1. ~~Measure noise~~ done (S6.7). Next: since failures dominate, retry a failed plan once with
+   a fresh seed (best-of-2) and measure whether the success rate rises above 80%.
 2. Grow the held-out set (written by a teammate who did not tune prompts) to at least 5 tickets.
 3. Try a stronger model for evaluation runs (larger local model or a hosted free tier); the 7B
    model's remaining failures are ones repair prompts cannot fix.
