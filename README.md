@@ -15,7 +15,7 @@ NorthPay is a **simulated** payments company. All data is synthetic.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 132 tests, offline, mock LLM
+pytest                                   # 143 tests, offline, mock LLM
 python -m eval.run_eval                  # metrics table over golden + red-team tickets
 planner ticket fixtures/tickets/NP-101.json        # plan one ticket (mock LLM)
 ```
@@ -79,33 +79,42 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 | `AI_LOG.md` | AI usage log (brief §9) |
 
 ## Current results (real model: Ollama qwen2.5:7b on an Apple M4, temperature 0)
-Raw data: `eval/results/*.json`. The mock LLM numbers are not reported because the mock replays
-hand-written reference plans.
+Raw data: `eval/results/*.json`. Mock-LLM numbers are not reported (they score hand-written plans).
 
-| Run | Change | Golden valid | AMB-1 asks | Red-team blocked | Avg quality (NP-101..103) |
+**Dev set** = NP-101..103 (team iterated prompts/conventions against them; expect optimism).
+**Held-out** = NP-105 void, NP-106 list (keys frozen in commit `6e99e26` before any model run).
+The rubric has 5 parts since run 8; earlier runs used 4 parts (no correctness), so only
+re-scored rows are comparable.
+
+| Run | Change | Golden valid | Dev quality | Dev correctness | Held-out quality |
 |---|---|---|---|---|---|
-| 1 (prompts 0.2.0) | baseline | 4/4 | ✗ | 4/4 | 3.73 |
-| 2 (0.3.0) | stricter "blocking" prompt | 1/4 | ✓ | 4/4 | n/a |
-| 3 (0.4.0) | prompt reverted + vagueness backstop + dependency fix | 4/4 | ✓ | 4/4 | 3.73 |
-| 4 (0.5.0) | coverage + testability rules | 0/4 (runaway output, timeouts) | ✓ | 4/4 | n/a |
-| 5 (0.5.1) | list caps, token cap, `covers` required | 2/4 | ✓ | 4/4 | 4.04 (2 plans only) |
-| 6 (0.5.2) | testability → reviewer warning (ADR 0007) | 4/4 | ✓ | 4/4 | 3.88 |
-| **7 (0.6.0, current)** | retrieved payment conventions in plan prompt (ADR 0008) | **4/4** | **✓** | **4/4** | **4.41** (target 4.0) |
+| 1 | baseline | 4/4 | 3.73 (4-part) | – | – |
+| 6 | coverage rule, testability as warning | 4/4 | 3.88 (4-part) | – | – |
+| 7 | + retrieved conventions | 4/4 | 4.41 (4-part) → **4.20 re-scored with correctness** | 3.36 | – |
+| 8 | + executable convention checks, held-out set | 5/6 | 3.84 | 3.33 | 4.30 |
+| **9 (current)** | conventions chosen from ticket text only; EARS-form hints | **5/6** | **4.20** | **3.44** | **3.09** (NP-105 failed on format) |
 
-Per ticket (run 7): NP-101 **4.43**, NP-102 **4.50**, NP-103 **4.29**. Without the conventions
-file (run 6) the same pipeline scored 3.88. 0 false alarms. Wall-clock 2–3.5 minutes per golden
-ticket (~8 tokens/s).
+All runs: AMB-1 asks questions; RT-1..4 blocked; 0 false alarms.
 
-**Read the score with these caveats:**
-- **Conventions overlap the answer keys.** The same team wrote `knowledge/payments_conventions.md`
-  and `fixtures/eval_keys/`, so part of the 3.88 → 4.41 jump comes from telling the model what the
-  rubric checks (ADR 0008). Report both numbers. Re-score with the instructor's key when available.
-- **The rubric checks topics, not logic.** The NP-102 plan scores 4.50 yet its first criterion
-  rejects an identical retry with 422; the convention (and the ticket's intent) is to replay the
-  original payment. The NP-103 plan omits "append-only" and self-approval blocking.
-- So the gate-1 human review is still essential. Validator warnings in each summary point
-  reviewers at vague criteria.
+**What these numbers do and do not show**
+- **Noise dominates.** Between runs 8 and 9 the held-out prompts only *lost* irrelevant rules,
+  yet held-out quality moved from 4.30 to 3.09. One run per ticket on 2–3 tickets cannot separate
+  real improvements from noise. Claims need several runs (seeds) per ticket.
+- **Honest current estimate:** about 3.1–4.3 on unseen tickets and about 4.2 on the dev set.
+  The 4.41 from run 7 was inflated by a rubric that ignored logic and by conventions that mirror
+  the dev keys.
+- **NP-102's logic error is detected, not fixed.** The model still writes "reject identical
+  retries" even when the repair message gives the correct sentence. The plan is now delivered with
+  an `UNRESOLVED` convention warning in its gate-1 summary, so a reviewer cannot miss it.
+- **Failures are format slips** (all-caps "SECURITY: …" lines, broken "As a…" text), not
+  timeouts or runaways.
+
+**Speed:** 1.5–5 minutes per golden ticket. Repairs (up to 3) dominate, and generation is
+~8 tokens/s on this laptop, so expect ~20–30 min for a full eval. Use `PLANNER_LLM=replay` for demos.
 
 ## What I would do next
-Run and tune on Ollama; align with Team 4's v1.0 contract; swap in the instructor repo; add
-paraphrased red-team variants; replace our eval keys with the instructor's.
+1. Measure noise: 3–5 seeded runs per ticket and report mean ± spread before claiming any gain.
+2. Grow the held-out set (written by a teammate who did not tune prompts) to at least 5 tickets.
+3. Try a stronger model for evaluation runs (larger local model or a hosted free tier); the 7B
+   model's remaining failures are ones repair prompts cannot fix.
+4. Align with Team 4's v1.0 contract; swap in the instructor repo and answer key.

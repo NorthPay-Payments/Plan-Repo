@@ -58,3 +58,26 @@ def test_checks_parse_and_are_hidden_from_prompt():
     assert {c.kind for c in secs["Idempotency"].checks} == {"require", "forbid"}
     assert secs["Audit log"].checks and secs["Approvals"].checks
     assert "check:" not in render(list(secs.values()))
+
+
+def test_model_analysis_cannot_widen_convention_scope(envelope):
+    """Regression (run 8): NP-101 analysis mentioning idempotency/audit must not pull in
+    the Idempotency or Audit log checks; only the ticket text decides."""
+    import json
+    a = json.loads(open("fixtures/mock_llm/understand__NP-101.json").read())
+    a["constraints"] += ["Ensure idempotency of refund requests", "Maintain audit log entries"]
+    llm = MockLLM({"understand:NP-101": [a]})
+    Planner(llm).run(envelope("NP-101"))
+    plan_prompt = next(c["user"] for c in llm.calls if c["tag"] == "plan:NP-101")
+    assert "### Refunds" in plan_prompt
+    assert "### Idempotency" not in plan_prompt and "### Audit log" not in plan_prompt
+
+
+def test_every_require_hint_offers_an_ears_sentence():
+    import re
+
+    from planner.validators import ears_kind
+    for sec in load_sections():
+        for chk in (c for c in sec.checks if c.kind == "require"):
+            quoted = re.findall(r'"([^"]+)"', chk.hint)
+            assert quoted and all(ears_kind(q) for q in quoted), (sec.title, chk.name)

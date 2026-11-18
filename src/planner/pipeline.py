@@ -226,7 +226,10 @@ class _Run:
 
     def _plan(self, analysis: TicketAnalysis, repo_context: str):
         t = self.ticket
-        query = " ".join([t.title, t.description, *analysis.goals, *analysis.constraints])
+        # Ticket text (plus human clarifications) decides which conventions apply. The model's
+        # own analysis must not widen scope: in run 8 an analysis of NP-101 (refunds) mentioned
+        # "idempotency" and "auditability", which pulled in unrelated executable checks.
+        query = " ".join([t.title, t.description, *self.env.inputs.clarifications])
         self.conventions = knowledge.retrieve(query)
         user = prompts.render(
             "plan", TICKET_ID=t.ticket_id, ANALYSIS=_analysis_block(analysis),

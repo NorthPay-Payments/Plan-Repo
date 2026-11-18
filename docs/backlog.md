@@ -62,4 +62,8 @@ ambiguities are flagged.
 | S6.2 As the Quality Lead, I want an eval harness over golden and red-team tickets so that we can report metrics. | 3 | Done |
 | S6.3 Record Ollama runs per sprint and report the table over time | 2 | Done (3 runs in README) |
 | S6.4 Raise Ollama plan quality to ≥ 4.0 (coverage rule, domain conventions) | 5 | Done (4.41 with conventions, 3.88 without; ADRs 0007, 0008) |
-| S6.5 Rubric checks logic, not just topics (e.g. LLM-judge or reviewer checklist per ticket) | 5 | To do |
+| S6.5 Rubric checks logic, not just topics | 5 | Done (correctness criterion, ADR 0009) |
+| S6.6 Held-out tickets with keys frozen before runs | 3 | Done (NP-105, NP-106) |
+| S6.7 Measure run-to-run noise (3–5 seeds per ticket) before claiming gains | 3 | To do |
+| S6.8 Held-out set ≥ 5 tickets written by a teammate who did not tune prompts | 3 | To do |
+| S6.9 Evaluate a stronger model (larger local or hosted free tier) | 3 | To do |

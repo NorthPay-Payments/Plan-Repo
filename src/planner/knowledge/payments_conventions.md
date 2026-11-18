@@ -32,8 +32,8 @@ keywords: idempoten, duplicate payment, double charge, charged twice
   hash of the canonical body).
 - While the first request with a key is still in flight: 409 with a `Retry-After` header.
 - Keys expire after 24 hours.
-check: require ;; an identical retry returns the original response ;; (?=.*(same|identical|repeat|retr|duplicate))(?=.*(original|replay|previous|first|existing))(?=.*(return|replay|respond)) ;; same key + same body must replay the original status code and body (no new payment, no error)
-check: forbid ;; an identical retry is rejected with an error ;; (?=.*(duplicate|same (idempotency[- ])?key|reus|retr|repeat))(?=.*(409|422|reject|error)) ;; (different|mismatch|changed|another|in[- ]flight|still (being )?process|concurrent|first request) ;; only a DIFFERENT body (422) or an in-flight first request (409) is an error; an identical retry is replayed
+check: require ;; an identical retry returns the original response ;; (?=.*(same|identical|repeat|retr|duplicate))(?=.*(original|replay|previous|first|existing))(?=.*(return|replay|respond)) ;; add: "WHEN a request repeats an Idempotency-Key with an identical body, THE SYSTEM SHALL return the original status code and response body and create no new payment"
+check: forbid ;; an identical retry is rejected with an error ;; (?=.*(duplicate|same (idempotency[- ])?key|reus|retr|repeat))(?=.*(409|422|reject|error)) ;; (different|mismatch|changed|another|in[- ]flight|still (being )?process|concurrent|first request) ;; replace it: only "IF a request reuses an Idempotency-Key with a different body, THEN THE SYSTEM SHALL return 422" is an error; an identical retry is replayed, never rejected
 
 ## Audit log
 keywords: audit, compliance, log entry, trail
@@ -42,8 +42,8 @@ keywords: audit, compliance, log entry, trail
 - Each entry: `event`, `actor`, `timestamp`, related ids, `amount_cents`.
 - Never store card numbers, `card_token`, API keys or secrets in audit entries.
 - If the audit write fails, the business operation is not committed (return 500).
-check: require ;; the audit log is append-only ;; (append[- ]only|immutable|never (be )?(updated|deleted|modified|overwritten)|cannot be (updated|deleted|modified)) ;; add a criterion stating audit entries are append-only (never updated or deleted)
-check: forbid ;; audit entries are overwritten or deleted ;; (?=.*(overwrit|delet|purg|rotat|modif))(?=.*(audit|log|entr)) ;; \b(never|not|cannot|no|without|reject\w*|forbid\w*|prevent\w*|block\w*|405|403)\b ;; audit entries are never overwritten, rotated or deleted
+check: require ;; the audit log is append-only ;; (append[- ]only|immutable|never (be )?(updated|deleted|modified|overwritten)|cannot be (updated|deleted|modified)) ;; add: "IF a client tries to update or delete an audit entry, THEN THE SYSTEM SHALL return 405 because the audit log is append-only"
+check: forbid ;; audit entries are overwritten or deleted ;; (?=.*(overwrit|delet|purg|rotat|modif))(?=.*(audit|log|entr)) ;; \b(never|not|cannot|no|without|reject\w*|forbid\w*|prevent\w*|block\w*|405|403)\b ;; remove it: audit entries are never overwritten, rotated or deleted, and the log has no capacity limit
 
 ## Approvals
 keywords: approv, approver, threshold, second, sign-off, four-eyes
@@ -52,7 +52,7 @@ keywords: approv, approver, threshold, second, sign-off, four-eyes
 - Items needing approval are created as `pending_approval` and have no financial effect
   until approved.
 - The approver must be a different user from the requester (self-approval: 403).
-check: require ;; the requester cannot approve their own item ;; (?=.*(same user|requester|own refund|own request|self[- ]approv|different (user|person|approver)))(?=.*(403|reject|must|not|different)) ;; add a criterion: if the requester approves their own item, return 403
+check: require ;; the requester cannot approve their own item ;; (?=.*(same user|requester|own refund|own request|self[- ]approv|different (user|person|approver)))(?=.*(403|reject|must|not|different)) ;; add: "IF the requester tries to approve their own item, THEN THE SYSTEM SHALL return 403"
 - Approve and reject are explicit endpoints; both write audit entries naming the approver.
 
 ## Webhooks

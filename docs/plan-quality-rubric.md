@@ -9,11 +9,21 @@ Implemented in `eval/rubric.py`; run with `python -m eval.run_eval`. Each criter
 | **Testability** | Share of acceptance criteria that are valid EARS *and* contain a concrete value (status code, amount, field) | Every criterion could become a test as written |
 | **Story size** | Share of stories ≤ 5 points with 1–4 tasks | No story needs splitting |
 | **Estimate realism** | Fibonacci points; rationale ≥ 4 words; total points within the key's range; every task has a test | All four checks pass |
+| **Correctness** | Share of the key's `logic` checks passed. `require`: some criterion specifies the behaviour. `forbid`: no criterion specifies a wrong behaviour (unless negated) | The plan specifies the right behaviour and none of the known wrong ones |
+
+Correctness was added after a real plan scored 4.50 on the first four criteria while specifying
+that identical idempotent retries are *rejected* (the opposite of the ticket's intent).
+
+## Dev set vs held-out set
+| Set | Tickets | How the keys were made | Use |
+|---|---|---|---|
+| Dev | NP-101, NP-102, NP-103 | Written by the team while iterating on prompts and conventions | Track progress; expect optimism |
+| Held-out | NP-105 (void), NP-106 (list payments) | Written and committed (`6e99e26`) **before** any real-model run; no conventions section targets them | The honest generalisation number |
 
 ## Honest limits
-- The answer keys are written by Team 1, not the instructor. Replace them with the instructor's key
-  when one is provided (brief Appendix A mentions it).
-- Keyword coverage can be fooled by a plan that mentions a concept without handling it. A human
-  reviewer spot-checks 1 in 3 plans per sprint and records disagreements in the sprint review notes.
-- Scores on the **mock** LLM measure the hand-written reference plans, not the agent. Only report
-  Ollama (or replayed Ollama) runs as agent metrics.
+- All keys are written by Team 1, not the instructor. Swap in the instructor's key when provided.
+- Regex logic checks catch the specific wrong behaviours we anticipated, not every possible error.
+  A human reviewer spot-checks 1 in 3 plans per sprint and records disagreements.
+- The executable conventions (`knowledge/*.md` `check:` lines) overlap the dev-set logic checks,
+  so dev-set correctness is partly by construction. Use the held-out numbers when comparing.
+- Scores on the **mock** LLM measure hand-written reference plans, not the agent.
