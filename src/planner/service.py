@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from planner import __version__
 from planner.contract import CONTRACT_VERSION, ResultEnvelope, TaskEnvelope
-from planner.llm import build_llm
+from planner.llm import build_fallback_llm, build_llm
 from planner.pipeline import Planner
 
 app = FastAPI(title="NorthPay Planner Agent", version=__version__)
@@ -21,7 +21,8 @@ _planner: Planner | None = None
 def get_planner() -> Planner:
     global _planner
     if _planner is None:
-        _planner = Planner(build_llm(), artifacts_dir=os.getenv("PLANNER_ARTIFACTS_DIR"))
+        _planner = Planner(build_llm(), artifacts_dir=os.getenv("PLANNER_ARTIFACTS_DIR"),
+                           fallback_llm=build_fallback_llm())
     return _planner
 
 

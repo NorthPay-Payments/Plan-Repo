@@ -19,7 +19,7 @@ from pathlib import Path
 
 from eval.rubric import load_key, score_plan
 from planner.cli import envelope_for_ticket
-from planner.llm import build_llm
+from planner.llm import build_fallback_llm, build_llm
 from planner.pipeline import Planner
 from planner.plan_models import Plan
 
@@ -58,6 +58,7 @@ def run_once(planner: Planner, args) -> list[dict]:
         if res.status == "succeeded" and key_path.exists():
             row["quality"] = score_plan(Plan.model_validate(res.outputs["plan"]),
                                         load_key(tid)).to_dict()
+            row["fallback_used"] = res.outputs.get("fallback_used", False)
             row["unresolved_conventions"] = [w for w in res.outputs["validation_warnings"]
                                              if "UNRESOLVED" in w]
         rows.append(row)
@@ -101,7 +102,8 @@ def aggregate(runs: dict[int, list[dict]]) -> dict:
     for tid in tickets:
         rs = [r for rows in runs.values() for r in rows if r["ticket"] == tid]
         entry = {"ok_rate": f"{sum(r['ok'] for r in rs)}/{len(rs)}",
-                 "held_out": any(r.get("held_out") for r in rs)}
+                 "held_out": any(r.get("held_out") for r in rs),
+                 "fallback_used": sum(bool(r.get("fallback_used")) for r in rs)}
         if any("held_out" in r for r in rs):
             entry["overall"] = _spread([r["quality"]["overall"] if r["quality"] else 0.0
                                         for r in rs])
@@ -148,7 +150,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if not args.seeds:
-        rows = run_once(Planner(build_llm(args.llm, temperature=args.temperature)), args)
+        rows = run_once(Planner(build_llm(args.llm, temperature=args.temperature),
+                                fallback_llm=build_fallback_llm(args.llm)), args)
         _print_rows(rows)
         summary = summarize(rows)
         print("\n" + json.dumps(summary, indent=2))
@@ -160,8 +163,8 @@ def main(argv=None) -> int:
     runs: dict[int, list[dict]] = {}
     for seed in args.seeds:
         print(f"\n=== seed {seed} (temperature {args.temperature or 0}) ===", flush=True)
-        rows = run_once(Planner(build_llm(args.llm, seed=seed, temperature=args.temperature)),
-                        args)
+        rows = run_once(Planner(build_llm(args.llm, seed=seed, temperature=args.temperature),
+                                fallback_llm=build_fallback_llm(args.llm, seed=seed)), args)
         _print_rows(rows)
         runs[seed] = rows
         if args.out:  # write after every seed so a long study can be stopped part-way

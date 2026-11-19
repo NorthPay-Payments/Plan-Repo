@@ -67,8 +67,13 @@ def _extract_json(text: str) -> Any:
 
 class Planner:
     def __init__(self, llm: LLMClient, *, repo_path: str | Path | None = None,
-                 artifacts_dir: str | Path | None = None):
+                 artifacts_dir: str | Path | None = None,
+                 fallback_llm: LLMClient | None = None):
+        """fallback_llm: same model, different seed and temperature > 0. Used once, only when
+        the plan is still invalid after the repair loop (a fresh sample, not a repeat of the
+        identical greedy reply)."""
         self.llm = llm
+        self.fallback_llm = fallback_llm
         env_repo = os.getenv("NORTHPAY_REPO_PATH")
         self.default_repo = Path(repo_path or env_repo or DEFAULT_REPO)
         self.artifacts_dir = Path(artifacts_dir) if artifacts_dir else None
@@ -177,8 +182,10 @@ class _Run:
             })
 
         repo_context, repo_files, repo_note = self._repo_context(analysis)
-        plan, issues = self._plan(analysis, repo_context)
+        plan, issues, fallback_note = self._plan_with_fallback(analysis, repo_context)
         warnings = [str(i) for i in issues if i.severity == "warning"]
+        if fallback_note:
+            warnings.insert(0, fallback_note)
         warnings += [f"[auto-fix] {n}" for n in getattr(self, "notes", [])]
         non_blocking = [a.question for a in analysis.ambiguities if not a.blocking]
         open_questions = list(dict.fromkeys(plan.open_questions + non_blocking))
@@ -193,6 +200,7 @@ class _Run:
             "conventions_used": [c.title for c in getattr(self, "conventions", [])],
             "prompt_version": prompts.PROMPT_VERSION,
             "model": self.p.llm.model,
+            "fallback_used": bool(fallback_note),
         }
         if repo_note:
             outputs["repo_note"] = repo_note
@@ -224,7 +232,29 @@ class _Run:
         except RepoAccessError as e:
             return "(repository unavailable)", [], f"repository context skipped: {e}"
 
-    def _plan(self, analysis: TicketAnalysis, repo_context: str):
+    def _plan_with_fallback(self, analysis: TicketAnalysis, repo_context: str):
+        """Repair loop with the main model; if it still fails, one fresh-seed attempt.
+
+        S6.7 found that failures (dependency cycles, uncovered goals, malformed ids) dominate
+        score variance and differ between samples, so a second independent sample often passes.
+        """
+        try:
+            plan, issues = self._plan(analysis, repo_context, self.p.llm)
+            return plan, issues, None
+        except StageFailed as e:
+            if e.code != "PLAN_INVALID" or self.p.fallback_llm is None:
+                raise
+            first = e
+        try:
+            plan, issues = self._plan(analysis, repo_context, self.p.fallback_llm)
+        except (StageFailed, BudgetExceeded) as second:
+            raise StageFailed("PLAN_INVALID",
+                              f"{first} | fresh-seed retry also failed: {second}") from second
+        note = ("[fallback] first plan was still invalid after repairs; this plan comes from "
+                f"one fresh-seed retry. First attempt: {str(first)[:300]}")
+        return plan, issues, note
+
+    def _plan(self, analysis: TicketAnalysis, repo_context: str, llm: LLMClient):
         t = self.ticket
         # Ticket text (plus human clarifications) decides which conventions apply. The model's
         # own analysis must not widen scope: in run 8 an analysis of NP-101 (refunds) mentioned
@@ -239,14 +269,14 @@ class _Run:
         last_errors: list[str] = []
         previous = ""
         for attempt in range(1, max_iter + 1):
-            self.metrics.iterations = attempt
+            self.metrics.iterations += 1  # counts every attempt, including a fallback pass
             if attempt == 1:
                 prompt, tag = user, f"plan:{t.ticket_id}"
             else:
                 prompt = prompts.render("repair", TICKET_ID=t.ticket_id, PREVIOUS=previous,
                                         ISSUES="\n".join(f"- {e}" for e in last_errors))
                 tag = f"repair:{t.ticket_id}"
-            resp_text = self._call(prompt, Plan.model_json_schema(), tag)
+            resp_text = self._call(prompt, Plan.model_json_schema(), tag, llm)
             previous = resp_text
             try:
                 plan = Plan.model_validate(_extract_json(resp_text))
@@ -284,9 +314,10 @@ class _Run:
                 last = _short(e) if isinstance(e, ValidationError) else str(e)
         raise StageFailed("BAD_MODEL_OUTPUT", f"{tag}: {last}")
 
-    def _call(self, user: str, schema: dict, tag: str) -> str:
+    def _call(self, user: str, schema: dict, tag: str, llm: LLMClient | None = None) -> str:
         self._check_budget()
-        resp = self.p.llm.complete(prompts.load("system"), user, json_schema=schema, tag=tag)
+        resp = (llm or self.p.llm).complete(prompts.load("system"), user, json_schema=schema,
+                                            tag=tag)
         self.metrics.llm_calls += 1
         self.metrics.tokens += resp.tokens
         self._check_budget()

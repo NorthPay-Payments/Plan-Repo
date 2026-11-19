@@ -157,3 +157,47 @@ def test_structural_errors_still_fail_on_last_attempt(envelope):
     bad["epics"][0]["stories"][0]["points"] = 40
     res = Planner(MockLLM({"plan:NP-102": [bad], "repair:NP-102": [bad]})).run(envelope("NP-102"))
     assert res.status == Status.FAILED
+
+
+def _fallback_case(plan_dict, fallback_reply):
+    from planner.llm.mock import MockLLM
+    from planner.pipeline import Planner
+    bad = plan_dict("NP-101")
+    bad["epics"][0]["stories"][0]["depends_on"] = ["S1.2"]
+    bad["epics"][0]["stories"][1]["depends_on"] = ["S1.1"]  # dependency cycle, every attempt
+    main = MockLLM({"plan:NP-101": [bad], "repair:NP-101": [bad]})
+    fallback = MockLLM({"plan:NP-101": [fallback_reply], "repair:NP-101": [fallback_reply]})
+    return Planner(main, fallback_llm=fallback), main, fallback
+
+
+def test_fresh_seed_fallback_rescues_invalid_plan(envelope, plan_dict):
+    planner, main, fallback = _fallback_case(plan_dict, plan_dict("NP-101"))
+    env = envelope()
+    env["constraints"] = {"max_iterations": 2}
+    res = planner.run(env)
+    assert res.status == Status.SUCCEEDED and res.outputs["fallback_used"] is True
+    assert res.outputs["validation_warnings"][0].startswith("[fallback]")
+    assert "cycle" in res.outputs["validation_warnings"][0]
+    assert [c["tag"] for c in fallback.calls] == ["plan:NP-101"]
+    assert res.metrics.iterations == 3  # 2 main attempts + 1 fallback attempt
+
+
+def test_fallback_failure_reports_both_attempts(envelope, plan_dict):
+    bad = plan_dict("NP-101")
+    bad["epics"][0]["stories"][0]["text"] = "Refund things."
+    planner, _, _ = _fallback_case(plan_dict, bad)
+    env = envelope()
+    env["constraints"] = {"max_iterations": 1}
+    res = planner.run(env)
+    assert res.status == Status.FAILED and res.errors[0].code == "PLAN_INVALID"
+    msg = res.errors[0].message
+    assert "cycle" in msg and "fresh-seed retry also failed" in msg
+
+
+def test_no_fallback_when_first_plan_is_valid(envelope):
+    from planner.llm.mock import MockLLM
+    from planner.pipeline import Planner
+    fallback = MockLLM()
+    res = Planner(MockLLM(), fallback_llm=fallback).run(envelope())
+    assert res.status == Status.SUCCEEDED and res.outputs["fallback_used"] is False
+    assert fallback.calls == []

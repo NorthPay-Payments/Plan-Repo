@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from planner.contract import CONTRACT_VERSION, ResultEnvelope, TaskEnvelope
-from planner.llm import build_llm
+from planner.llm import build_fallback_llm, build_llm
 from planner.pipeline import Planner
 from planner.plan_models import Plan, TicketAnalysis
 
@@ -83,7 +83,8 @@ def main(argv: list[str] | None = None) -> int:
             print(p)
         return 0
 
-    planner = Planner(build_llm(args.llm), artifacts_dir=args.artifacts)
+    planner = Planner(build_llm(args.llm), artifacts_dir=args.artifacts,
+                      fallback_llm=build_fallback_llm(args.llm))
     data = json.loads(Path(args.path).read_text())
     env = (envelope_for_ticket(data, args.clarify, max_seconds=args.max_seconds)
            if args.cmd == "ticket" else data)

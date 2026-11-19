@@ -110,3 +110,13 @@ def test_cache_key_separates_seeds_but_keeps_default_recordings(tmp_path):
     default = RecordReplayLLM(_Sampler(7, 0.0), tmp_path)
     legacy = RecordReplayLLM(None, tmp_path, mode="replay", model="m")
     assert default._key("s", "u", None) == legacy._key("s", "u", None)
+
+
+def test_fallback_llm_uses_fresh_seed_and_sampling(monkeypatch, tmp_path):
+    from planner.llm import build_fallback_llm
+    monkeypatch.setenv("PLANNER_LLM_CACHE", str(tmp_path))
+    assert build_fallback_llm("mock") is None
+    fb = build_fallback_llm("ollama", seed=3)
+    assert fb.sampling == {"temperature": 0.7, "seed": 1003}
+    monkeypatch.setenv("PLANNER_FALLBACK", "0")
+    assert build_fallback_llm("ollama") is None

@@ -63,6 +63,7 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server |
 | `PLANNER_OLLAMA_TEMPERATURE` | `0` | sampling temperature (0 = greedy, reproducible) |
 | `PLANNER_OLLAMA_SEED` | `7` | sampling seed (only matters when temperature > 0) |
+| `PLANNER_FALLBACK` | `1` | re-plan once with a fresh seed if the plan is still invalid |
 | `PLANNER_LLM_RECORD` | `1` | record Ollama replies to the cache |
 | `PLANNER_LLM_CACHE` | `.llm_cache` | record/replay directory |
 | `NORTHPAY_REPO_PATH` | stand-in sandbox | repository the Planner may read |
@@ -114,6 +115,13 @@ how fragile the output is.
 Set average per run: dev 3.64 ± 0.73 (2.80–4.08); held-out 2.78 ± 1.10 (1.97–4.03).
 Plans succeeded 12/15 times (80%).
 
+**Follow-up: fresh-seed fallback ([ADR 0010](docs/adr/0010-fresh-seed-fallback.md)).** If a plan
+is still invalid after its repairs, the agent re-plans once at temperature 0.7 with a new seed.
+On the same 15 first attempts: succeeded **12/15 → 14/15**, dev average per run
+**3.64 ± 0.73 → 4.13 ± 0.12**, held-out **2.78 ± 1.10 → 3.46 ± 0.97**. Raw data:
+`eval/results/noise-study-t0.7-fallback.json`. A rescued plan is flagged `[fallback]` in the
+gate-1 summary.
+
 **What the study shows**
 - **Whether a plan succeeds matters far more than how good it is.** When a plan succeeds, its
   quality moves only about ±0.1–0.5. The big swings come from runs that fail validation after 3
@@ -139,8 +147,7 @@ Plans succeeded 12/15 times (80%).
 ~8 tokens/s on this laptop, so expect ~20–30 min for a full eval. Use `PLANNER_LLM=replay` for demos.
 
 ## What I would do next
-1. ~~Measure noise~~ done (S6.7). Next: since failures dominate, retry a failed plan once with
-   a fresh seed (best-of-2) and measure whether the success rate rises above 80%.
+1. ~~Measure noise~~ done (S6.7); ~~fresh-seed fallback~~ done (S6.10, 80% → 93% succeeded).
 2. Grow the held-out set (written by a teammate who did not tune prompts) to at least 5 tickets.
 3. Try a stronger model for evaluation runs (larger local model or a hosted free tier); the 7B
    model's remaining failures are ones repair prompts cannot fix.

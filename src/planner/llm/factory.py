@@ -27,3 +27,20 @@ def build_llm(kind: str | None = None, *, seed: int | None = None,
             sampling = {"temperature": float(temperature or 0), "seed": 7 if seed is None else seed}
         return RecordReplayLLM(None, cache, mode="replay", model=model, sampling=sampling)
     raise ValueError(f"unknown PLANNER_LLM {kind!r} (expected mock | ollama | replay)")
+
+
+FALLBACK_TEMPERATURE = 0.7
+FALLBACK_SEED_OFFSET = 1000
+
+
+def build_fallback_llm(kind: str | None = None, *, seed: int | None = None) -> LLMClient | None:
+    """The one fresh-seed retry used when a plan fails validation after all repairs.
+
+    Same model, temperature 0.7, seed = main seed + 1000 so it never repeats the main sample.
+    None for the mock LLM (its replies are scripted) or when PLANNER_FALLBACK=0.
+    """
+    kind = (kind or os.getenv("PLANNER_LLM", "mock")).lower()
+    if kind == "mock" or os.getenv("PLANNER_FALLBACK", "1") != "1":
+        return None
+    base = seed if seed is not None else int(os.getenv("PLANNER_OLLAMA_SEED", "7"))
+    return build_llm(kind, seed=base + FALLBACK_SEED_OFFSET, temperature=FALLBACK_TEMPERATURE)
