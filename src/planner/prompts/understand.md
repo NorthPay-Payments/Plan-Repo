@@ -1,7 +1,8 @@
 Analyse the ticket below. Extract:
 - goals: what outcome the requester wants (1-5 short items)
 - constraints: rules, limits, and non-functional requirements stated or clearly implied by the
-  payments domain (money precision, idempotency, auditability, approvals)
+  payments domain (money precision, idempotency, auditability, approvals). Do not restate a goal
+  as a constraint: each rule appears once, as either a goal or a constraint
 - ambiguities: questions a careful engineer would ask. Mark "blocking": true ONLY if the ticket
   does not say WHAT to build (no endpoint, feature or behaviour is named). If the ticket names
   what to build, every question is "blocking": false, even important ones: the plan will state

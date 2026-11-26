@@ -14,14 +14,18 @@ so this speed would make every end-to-end run take tens of minutes.
 - Default model `gemini-3.1-flash-lite`: when tested, the 2.5 models were closed to new keys and
   the larger flash models returned HTTP 503 (overloaded). `PLANNER_GEMINI_MODEL` overrides it.
 - 429 and 5xx replies are retried, waiting as long as the API suggests (at most 90 s each).
-- Structured output via `responseJsonSchema` (with `$ref`s inlined); if the API rejects the
-  schema, it falls back to plain JSON mode. Our Pydantic validation checks every reply either way.
+- Structured output via `responseJsonSchema`, sending the schema's shape only: `$ref`s inlined
+  and length limits, numeric bounds and regex patterns removed. The full Plan schema is rejected
+  with HTTP 400 "too many states for serving". Pydantic still enforces every limit. If the API
+  rejects a schema anyway, that one schema falls back to plain JSON mode.
 - Tests and CI never call the API (mock LLM). Real replies are recorded for `replay`.
 - Ollama stays as the offline, private backup. `mock` stays the default for tests.
 
 ## Measured (5 tickets × 3 seeds, temperature 0.7, fallback on)
-Plans succeeded 14/15 on both. Held-out average 4.53 ± 0.07 (Gemini) vs 3.46 ± 0.97 (Ollama);
-NP-102 logic correct 3/3 vs 2/3; 7–75 s per ticket vs 1.5–5 min. See README for the table.
+Plans succeeded 15/15 (Gemini) vs 14/15 (Ollama). Held-out average 4.41 ± 0.14 vs 3.46 ± 0.97;
+usually 1 attempt per plan; median ~6 s per ticket vs 1.5–5 min. See README for the table.
+A first version without the simplified schema silently ran in plain JSON mode: 14/15, with
+repairs spent on missing fields.
 
 ## Consequences
 - Needs internet and a key, and the free tier has rate limits that change over time.

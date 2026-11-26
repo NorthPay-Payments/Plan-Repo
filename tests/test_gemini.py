@@ -63,11 +63,29 @@ def test_persistent_errors_raise_without_leaking_key(monkeypatch):
     assert "403" in str(e.value) and "test-key" not in str(e.value)
 
 
-def test_schema_rejection_falls_back_to_plain_json(monkeypatch):
+def test_schema_rejection_falls_back_to_plain_json_for_that_schema_only(monkeypatch):
+    from planner.plan_models import TicketAnalysis
     bad = {"error": {"message": "Invalid JSON payload: unsupported schema keyword"}}
-    c, sent, _ = _client(monkeypatch, [(400, bad), (200, _ok())])
+    c, sent, _ = _client(monkeypatch, [(400, bad), (200, _ok()), (200, _ok()), (200, _ok())])
     assert c.complete("s", "u", json_schema=Plan.model_json_schema()).text == PLAN_JSON
     assert "responseJsonSchema" not in sent[1]["json"]["generationConfig"]
+    c.complete("s", "u", json_schema=TicketAnalysis.model_json_schema())
+    assert "responseJsonSchema" in sent[2]["json"]["generationConfig"]  # other schema unaffected
+    c.complete("s", "u", json_schema=Plan.model_json_schema())
+    assert "responseJsonSchema" not in sent[3]["json"]["generationConfig"]
+
+
+def test_simplified_schema_keeps_shape_but_drops_heavy_rules():
+    """Real 400 from Gemini on the full Plan schema: 'too many states for serving'."""
+    from planner.llm.gemini import simplify_schema
+    out = simplify_schema(Plan.model_json_schema())
+    text = json.dumps(out)
+    for kw in ('"maxItems"', '"minItems"', '"maxLength"', '"pattern"', '"$ref"'):
+        assert kw not in text
+    epic = out["properties"]["epics"]["items"]
+    assert "title" in epic["properties"] and "title" in epic["required"]  # field names kept
+    story = epic["properties"]["stories"]["items"]
+    assert "covers" in story["required"]
 
 
 @pytest.mark.parametrize("finish, msg", [("MAX_TOKENS", "token cap"), ("SAFETY", "SAFETY")])

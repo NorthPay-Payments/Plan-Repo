@@ -58,6 +58,34 @@ def normalize_ears(plan: Plan) -> list[str]:
     return notes
 
 
+_HINT_STOP = set("""the a an of to and or for in on with is are be must should not no do does any
+all its it as by at from that this when which shall system ensure each every then than into
+only can will has have was were their there these those return returns""".split())
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z][a-z0-9_]+", text.lower())
+            if w not in _HINT_STOP and len(w) > 3}
+
+
+def likely_covering_story(requirement: str, plan: Plan,
+                          min_shared: int = 2) -> tuple[str, list[str]] | None:
+    """The story whose text and criteria share the most content words with a requirement.
+
+    Only a hint for the repair prompt; coverage is never granted in code. Real
+    gemini-3.1-flash-lite slip on NP-101: the analysis stated the same rule as G3 and C1, and
+    story S1.3 implemented it but listed only C1, so a generic "add criteria" repair kept failing.
+    """
+    want = _content_words(requirement)
+    best: tuple[int, str, list[str]] | None = None
+    for story in plan.stories():
+        have = _content_words(" ".join([story.text, *story.acceptance]))
+        shared = sorted(want & have)
+        if len(shared) >= min_shared and (best is None or len(shared) > best[0]):
+            best = (len(shared), story.id, shared[:4])
+    return (best[1], best[2]) if best else None
+
+
 def normalize_dependencies(plan: Plan) -> list[str]:
     """Clean dependency ids in place and return notes for the reviewer.
 
@@ -161,10 +189,14 @@ def validate_plan(plan: Plan, ticket_id: str,
                     issues.append(Issue("error", story.id, f"covers unknown requirement {c!r}"))
         for rid, text in requirements.items():
             if rid not in covered:
-                issues.append(Issue("error", rid,
-                                    f"requirement not covered by any story: {text!r}. Add "
-                                    f"acceptance criteria for it and list {rid} in that "
-                                    "story's covers"))
+                msg = (f"requirement not covered by any story: {text!r}. Add acceptance "
+                       f"criteria for it and list {rid} in that story's covers")
+                hint = likely_covering_story(text, plan)
+                if hint:
+                    sid, words = hint
+                    msg += (f". Story {sid} may already handle it (its criteria mention "
+                            f"{', '.join(words)}); if so, just add {rid} to {sid}.covers")
+                issues.append(Issue("error", rid, msg))
 
     if _has_cycle(plan):
         issues.append(Issue("error", "plan", "dependency cycle between stories or tasks"))

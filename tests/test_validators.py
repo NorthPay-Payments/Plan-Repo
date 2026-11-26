@@ -154,3 +154,22 @@ def test_if_without_then_is_normalised(plan_dict):
     assert acs[0] == "IF the audit log write fails, THEN THE SYSTEM SHALL return 500"
     assert acs[1] == "IF the key is reused, THEN THE SYSTEM SHALL return 409"
     assert len(notes) == 1 and ears_kind(acs[0]) == "unwanted"
+
+
+def test_uncovered_requirement_hint_names_the_story_that_handles_it(plan_dict):
+    """Real gemini-3.1-flash-lite slip on NP-101: same rule as G3 and C1, story listed only C1."""
+    d = plan_dict()
+    reqs = dict(REQS, G3="Ensure refund total does not exceed the captured amount")
+    for st in d["epics"][0]["stories"]:
+        st["covers"] = [c for c in st["covers"] if c != "G3"]
+    s(d, 1)["acceptance"] = ["WHEN the refund total exceeds the captured amount by 1 cent, "
+                             "THE SYSTEM SHALL return 422"]
+    msgs = [str(i) for i in errors_only(validate_plan(Plan.model_validate(d), "NP-101", reqs))]
+    g3 = next(m for m in msgs if "G3" in m and "not covered" in m)
+    assert "Story S1.2 may already handle it" in g3 and "add G3 to S1.2.covers" in g3
+
+
+def test_no_hint_when_nothing_matches(plan_dict):
+    from planner.validators import likely_covering_story
+    assert likely_covering_story("Rotate webhook signing secrets quarterly",
+                                 Plan.model_validate(plan_dict())) is None

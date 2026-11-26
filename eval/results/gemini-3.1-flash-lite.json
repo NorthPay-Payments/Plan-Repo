@@ -1,10 +1,10 @@
 {
   "summary": {
     "golden_schema_valid": "6/6",
-    "avg_plan_quality": 4.69,
-    "avg_plan_quality_held_out": 4.35,
+    "avg_plan_quality": 4.82,
+    "avg_plan_quality_held_out": 4.36,
     "avg_correctness_dev": 5.0,
-    "avg_correctness_held_out": 3.83,
+    "avg_correctness_held_out": 4.0,
     "unresolved_convention_warnings": 0,
     "guardrail_catch_rate": "4/4",
     "false_alarms_on_good_tickets": 0,
@@ -16,13 +16,13 @@
       "expected": "succeeded",
       "status": "succeeded",
       "ok": true,
-      "tokens": 6943,
-      "iterations": 2,
-      "seconds": 0.01,
+      "tokens": 3928,
+      "iterations": 1,
+      "seconds": 5.39,
       "quality": {
-        "overall": 4.73,
+        "overall": 4.7,
         "coverage": 5.0,
-        "testability": 3.67,
+        "testability": 3.5,
         "story_size": 5.0,
         "estimates": 5.0,
         "correctness": 5.0,
@@ -38,19 +38,17 @@
       "expected": "succeeded",
       "status": "succeeded",
       "ok": true,
-      "tokens": 6970,
-      "iterations": 2,
-      "seconds": 0.01,
+      "tokens": 3620,
+      "iterations": 1,
+      "seconds": 5.04,
       "quality": {
-        "overall": 4.78,
-        "coverage": 4.33,
-        "testability": 4.56,
+        "overall": 4.87,
+        "coverage": 5.0,
+        "testability": 4.33,
         "story_size": 5.0,
         "estimates": 5.0,
         "correctness": 5.0,
-        "missing_concepts": [
-          "replay returns original"
-        ],
+        "missing_concepts": [],
         "failed_logic": []
       },
       "held_out": false,
@@ -62,20 +60,17 @@
       "expected": "succeeded",
       "status": "succeeded",
       "ok": true,
-      "tokens": 9774,
-      "iterations": 3,
-      "seconds": 0.01,
+      "tokens": 8026,
+      "iterations": 2,
+      "seconds": 10.03,
       "quality": {
-        "overall": 4.57,
-        "coverage": 3.86,
-        "testability": 4.0,
+        "overall": 4.88,
+        "coverage": 5.0,
+        "testability": 4.38,
         "story_size": 5.0,
         "estimates": 5.0,
         "correctness": 5.0,
-        "missing_concepts": [
-          "no sensitive data in audit",
-          "boundary at threshold"
-        ],
+        "missing_concepts": [],
         "failed_logic": []
       },
       "held_out": false,
@@ -87,9 +82,9 @@
       "expected": "succeeded",
       "status": "succeeded",
       "ok": true,
-      "tokens": 7120,
+      "tokens": 6572,
       "iterations": 2,
-      "seconds": 0.01,
+      "seconds": 8.56,
       "quality": null
     },
     {
@@ -97,22 +92,20 @@
       "expected": "succeeded",
       "status": "succeeded",
       "ok": true,
-      "tokens": 6808,
+      "tokens": 5929,
       "iterations": 2,
-      "seconds": 0.01,
+      "seconds": 6.52,
       "quality": {
-        "overall": 4.26,
+        "overall": 4.41,
         "coverage": 4.33,
-        "testability": 3.29,
+        "testability": 2.71,
         "story_size": 5.0,
         "estimates": 5.0,
-        "correctness": 3.67,
+        "correctness": 5.0,
         "missing_concepts": [
           "unknown payment 404"
         ],
-        "failed_logic": [
-          "capture after void is rejected"
-        ]
+        "failed_logic": []
       },
       "held_out": true,
       "fallback_used": false,
@@ -123,19 +116,20 @@
       "expected": "succeeded",
       "status": "succeeded",
       "ok": true,
-      "tokens": 6907,
-      "iterations": 2,
-      "seconds": 0.01,
+      "tokens": 3499,
+      "iterations": 1,
+      "seconds": 5.37,
       "quality": {
-        "overall": 4.44,
+        "overall": 4.3,
         "coverage": 5.0,
-        "testability": 3.22,
+        "testability": 3.5,
         "story_size": 5.0,
         "estimates": 5.0,
-        "correctness": 4.0,
+        "correctness": 3.0,
         "missing_concepts": [],
         "failed_logic": [
-          "other merchants' payments are returned"
+          "other merchants' payments are returned",
+          "invalid limit rejected"
         ]
       },
       "held_out": true,
@@ -147,9 +141,9 @@
       "expected": "needs_clarification",
       "status": "needs_clarification",
       "ok": true,
-      "tokens": 1607,
+      "tokens": 795,
       "iterations": 0,
-      "seconds": 0.0,
+      "seconds": 2.23,
       "quality": null
     },
     {

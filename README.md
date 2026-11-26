@@ -105,27 +105,33 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 Raw data: `eval/results/*.json`. Mock-LLM numbers are not reported (they score hand-written plans).
 
 ### Gemini vs Ollama (S6.9; see [ADR 0011](docs/adr/0011-gemini-as-default-real-model.md))
-Same 5 tickets × 3 seeds at temperature 0.7, prompts 0.7.1 for Gemini (0.6.0 for Ollama), with
+Same 5 tickets × 3 seeds at temperature 0.7, prompts 0.7.2 for Gemini (0.6.0 for Ollama), with
 the fresh-seed fallback on. A failed run counts as 0.
 
 | | Ollama qwen2.5:7b (local) | Gemini gemini-3.1-flash-lite (free API) |
 |---|---|---|
-| Plans succeeded | 14/15 | 14/15 |
-| Dev average per run | 4.13 ± 0.12 | 3.99 ± 0.88 (one NP-101 failure) |
-| **Held-out average per run** | 3.46 ± 0.97 | **4.53 ± 0.07** |
-| Quality of succeeded plans | 3.4–4.6 | **4.2–4.8** |
-| NP-102 idempotency logic correct | 2 of 3 | **3 of 3** |
-| Time per ticket | 1.5–5 min | **7–75 s** |
-| Full eval (11 tickets) | 20–30 min | ~3 min |
+| Plans succeeded | 14/15 | **15/15** (fallback never needed) |
+| Dev average per run | 4.13 ± 0.12 | **4.28 ± 0.24** |
+| **Held-out average per run** | 3.46 ± 0.97 | **4.41 ± 0.14** |
+| Attempts per plan | usually 2–3 | **usually 1** (11 of 15) |
+| Time per ticket | 1.5–5 min | **4–60 s, median ~6 s** |
+| Full eval (11 tickets) | 20–30 min | **~1 min** |
 
 Single greedy run (temperature 0, `eval/results/gemini-3.1-flash-lite.json`): golden 6/6,
-dev quality 4.69, dev correctness 5.0, held-out 4.35; AMB-1 asks; RT-1..4 blocked; 0 false alarms.
+dev quality 4.82, dev correctness 5.0, held-out 4.36; AMB-1 asks; RT-1..4 blocked; 0 false alarms.
 
-The one Gemini failure (NP-101, seed 1) is a labelling slip: the analysis stated "refund must not
-exceed the captured balance" twice (as G3 and C1); story S1.3 implemented it with a 1-cent
-boundary test and listed C1, not G3, so the coverage check failed on both attempts.
+**The fix that mattered most: Gemini was silently rejecting the plan schema.** Its API returns
+HTTP 400 ("too many states for serving") for our full Plan schema because of the length limits,
+number ranges and regex patterns. The client fell back to plain JSON, so Gemini guessed the plan
+shape and repair rounds were spent on missing fields (in the first study NP-101 failed this way,
+and the real G3 coverage problem only surfaced on the last attempt). The client now sends Gemini
+the shape only (fields, types, required, enums) and Pydantic still enforces every limit. The
+fallback to plain JSON now applies only to a schema Gemini rejects, not to the whole client.
+Before this fix the same study gave 14/15 succeeded, dev 3.99 ± 0.88, held-out 4.53 ± 0.07.
 
-Moving to Gemini needed three changes, all with tests: the understand prompt now says that only a
+Other changes for Gemini, all with tests: a requirement that no story covers now gets a repair
+hint naming the story whose criteria already mention it; the understand prompt says not to
+restate a goal as a constraint; only a
 ticket that names nothing to build is blocking (Gemini first asked for clarification on 5 of 6
 clear tickets); an echoed extra top-level field is dropped with a note; and
 "IF …, THE SYSTEM SHALL" gets its missing THEN added with a note.
@@ -197,7 +203,6 @@ gate-1 summary.
 ## What I would do next
 1. ~~Measure noise~~ done (S6.7); ~~fresh-seed fallback~~ done (S6.10, 80% → 93% succeeded).
 2. Grow the held-out set (written by a teammate who did not tune prompts) to at least 5 tickets.
-3. ~~Try a stronger model~~ done (S6.9): Gemini is the default real model. Next: merge duplicate
-   requirements in the analysis (the NP-101 G3/C1 slip), and retest larger Gemini flash models
-   when they are not overloaded.
+3. ~~Try a stronger model~~ done (S6.9): Gemini is the default real model. Next: retest larger
+   Gemini flash models when they are not overloaded.
 4. Align with Team 4's v1.0 contract; swap in the instructor repo and answer key.

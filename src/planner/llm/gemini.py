@@ -6,6 +6,7 @@ Uses the REST endpoint directly (httpx), so no extra SDK is needed:
 from __future__ import annotations
 
 import copy
+import json
 import os
 import re
 import time
@@ -42,6 +43,28 @@ def inline_refs(schema: dict) -> dict:
     return walk(schema)
 
 
+# Gemini rejects our full Plan schema ("too many states for serving"): length limits, numeric
+# bounds and regex patterns blow up its constrained decoder. We send it the shape only (fields,
+# types, required, enums); Pydantic still enforces every limit on the reply.
+_HEAVY_KEYWORDS = {"maxItems", "minItems", "maxLength", "minLength", "pattern", "minimum",
+                   "maximum", "exclusiveMinimum", "exclusiveMaximum", "format"}
+
+
+def simplify_schema(schema: dict) -> dict:
+    """Inline refs and drop heavy keywords. Keys inside `properties` are field names, never
+    keywords, so a field called e.g. `pattern` or `title` is kept."""
+    def walk(node, in_properties=False):
+        if isinstance(node, dict):
+            if in_properties:
+                return {k: walk(v) for k, v in node.items()}
+            return {k: walk(v, in_properties=(k == "properties"))
+                    for k, v in node.items() if k not in _HEAVY_KEYWORDS}
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        return node
+    return walk(inline_refs(schema))
+
+
 class GeminiClient:
     def __init__(self, model: str | None = None, api_key: str | None = None,
                  host: str | None = None, timeout: float = 120, *,
@@ -60,7 +83,7 @@ class GeminiClient:
         self.max_output_tokens = int(os.getenv("PLANNER_GEMINI_MAX_TOKENS", "16384"))
         self.max_retries = max_retries
         self._sleep = sleep
-        self._schema_supported = True
+        self._rejected_schemas: set[str] = set()
 
     @property
     def sampling(self) -> dict:
@@ -70,8 +93,8 @@ class GeminiClient:
         gen = {"temperature": self.temperature, "seed": self.seed,
                "maxOutputTokens": self.max_output_tokens,
                "responseMimeType": "application/json"}
-        if json_schema and self._schema_supported:
-            gen["responseJsonSchema"] = inline_refs(json_schema)
+        if json_schema and _schema_key(json_schema) not in self._rejected_schemas:
+            gen["responseJsonSchema"] = simplify_schema(json_schema)
         return {"systemInstruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": [{"text": user}]}],
                 "generationConfig": gen}
@@ -100,11 +123,11 @@ class GeminiClient:
     def complete(self, system: str, user: str, *, json_schema: dict | None = None,
                  tag: str = "") -> LLMResponse:
         r = self._post(self._body(system, user, json_schema))
-        if r.status_code == 400 and json_schema and self._schema_supported \
-                and "schema" in r.text.lower():
-            # The API rejected the structured-output schema; fall back to plain JSON mode.
-            # Our own Pydantic validation still checks every reply.
-            self._schema_supported = False
+        if (r.status_code == 400 and json_schema and "schema" in r.text.lower()
+                and _schema_key(json_schema) not in self._rejected_schemas):
+            # The API rejected this schema; use plain JSON mode for it (other schemas keep
+            # structured output). Pydantic validation still checks every reply.
+            self._rejected_schemas.add(_schema_key(json_schema))
             r = self._post(self._body(system, user, json_schema))
         if r.status_code != 200:
             raise LLMError(f"Gemini HTTP {r.status_code} (model {self.model}): "
@@ -133,6 +156,10 @@ class GeminiClient:
                                + usage.get("thoughtsTokenCount", 0)),
             model=self.model,
         )
+
+
+def _schema_key(schema: dict) -> str:
+    return json.dumps(schema, sort_keys=True)
 
 
 def _retry_after(r: httpx.Response) -> float | None:
