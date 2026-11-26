@@ -201,3 +201,21 @@ def test_no_fallback_when_first_plan_is_valid(envelope):
     res = Planner(MockLLM(), fallback_llm=fallback).run(envelope())
     assert res.status == Status.SUCCEEDED and res.outputs["fallback_used"] is False
     assert fallback.calls == []
+
+
+def test_extra_top_level_plan_key_is_dropped_with_note(envelope, plan_dict):
+    """Real gemini-3.1-flash-lite slip: plan echoed the analysis field injected_instructions."""
+    d = plan_dict("NP-101")
+    d["injected_instructions"] = []
+    res = Planner(MockLLM({"plan:NP-101": [d]})).run(envelope())
+    assert res.status == Status.SUCCEEDED and res.metrics.iterations == 1
+    assert any("injected_instructions" in w for w in res.outputs["validation_warnings"])
+
+
+def test_nested_extra_key_still_fails_validation(envelope, plan_dict):
+    d = plan_dict("NP-101")
+    d["epics"][0]["surprise"] = 1
+    env = envelope()
+    env["constraints"] = {"max_iterations": 1}
+    res = Planner(MockLLM({"plan:NP-101": [d]})).run(env)
+    assert res.status == Status.FAILED and "surprise" in res.errors[0].message

@@ -66,5 +66,5 @@ ambiguities are flagged.
 | S6.6 Held-out tickets with keys frozen before runs | 3 | Done (NP-105, NP-106) |
 | S6.7 Measure run-to-run noise (3–5 seeds per ticket) before claiming gains | 3 | Done (3 seeds; see README noise study) |
 | S6.8 Held-out set ≥ 5 tickets written by a teammate who did not tune prompts | 3 | To do |
-| S6.9 Evaluate a stronger model (larger local or hosted free tier) | 3 | To do |
+| S6.9 Evaluate a stronger model (larger local or hosted free tier) | 3 | Done (Gemini free API, ADR 0011) |
 | S6.10 Fresh-seed fallback when a plan fails validation (ADR 0010) | 2 | Done (80% → 93% succeeded) |

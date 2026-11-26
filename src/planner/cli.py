@@ -61,7 +61,8 @@ def _print_result(result: ResultEnvelope, fmt: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="planner", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--llm", choices=["mock", "ollama", "replay"], help="overrides PLANNER_LLM")
+    ap.add_argument("--llm", choices=["mock", "ollama", "gemini", "replay"],
+                    help="overrides PLANNER_LLM")
     ap.add_argument("--artifacts", default="runs", help="where plan.json/summary.md are written")
     ap.add_argument("--max-seconds", type=float,
                     help="time budget for `ticket` (contract default 300; local 7B models "

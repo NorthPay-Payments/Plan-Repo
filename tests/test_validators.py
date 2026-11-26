@@ -140,3 +140,17 @@ def test_vague_extra_criterion_is_only_a_warning(plan_dict):
     issues = validate_plan(Plan.model_validate(d), "NP-101")
     assert errors_only(issues) == []
     assert any("not testable" in str(i) and i.severity == "warning" for i in issues)
+
+
+def test_if_without_then_is_normalised(plan_dict):
+    """Real gemini-3.1-flash-lite slip on NP-103."""
+    from planner.validators import normalize_ears
+    d = plan_dict()
+    s(d)["acceptance"] = ["IF the audit log write fails, THE SYSTEM SHALL return 500",
+                          "IF the key is reused, THEN THE SYSTEM SHALL return 409"]
+    plan = Plan.model_validate(d)
+    notes = normalize_ears(plan)
+    acs = plan.epics[0].stories[0].acceptance
+    assert acs[0] == "IF the audit log write fails, THEN THE SYSTEM SHALL return 500"
+    assert acs[1] == "IF the key is reused, THEN THE SYSTEM SHALL return 409"
+    assert len(notes) == 1 and ears_kind(acs[0]) == "unwanted"

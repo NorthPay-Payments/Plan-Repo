@@ -38,6 +38,26 @@ class Issue:
         return f"[{self.severity}] {self.where}: {self.message}"
 
 
+_IF_WITHOUT_THEN = re.compile(r"^(IF\s+.+?),\s*(THE SYSTEM SHALL\b.*)$", re.I | re.S)
+
+
+def normalize_ears(plan: Plan) -> list[str]:
+    """Insert the missing THEN in 'IF <cond>, THE SYSTEM SHALL ...' (EARS unwanted form).
+
+    Real gemini-3.1-flash-lite slip on NP-103: the meaning is unambiguous, only the keyword is
+    missing, so fixing it in code beats spending a repair round on punctuation.
+    """
+    notes = []
+    for epic in plan.epics:
+        for story in epic.stories:
+            for i, ac in enumerate(story.acceptance):
+                m = _IF_WITHOUT_THEN.match(ac.strip())
+                if m and not re.search(r"\bTHEN\b", m.group(1), re.I):
+                    story.acceptance[i] = f"{m.group(1)}, THEN {m.group(2)}"
+                    notes.append(f"{story.id}.AC{i + 1}: added missing THEN to IF criterion")
+    return notes
+
+
 def normalize_dependencies(plan: Plan) -> list[str]:
     """Clean dependency ids in place and return notes for the reviewer.
 

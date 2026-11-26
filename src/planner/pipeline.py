@@ -38,6 +38,7 @@ from planner.validators import (
     errors_only,
     is_convention_issue,
     normalize_dependencies,
+    normalize_ears,
     validate_plan,
 )
 
@@ -63,6 +64,16 @@ def _extract_json(text: str) -> Any:
     if start > 0:
         text = text[start:]
     return json.loads(text)
+
+
+def _drop_unknown_top_level(raw: Any) -> tuple[Any, list[str]]:
+    """Drop extra top-level keys (e.g. an echoed 'injected_instructions' from the analysis
+    stage). Nested structure stays strict, so real shape errors still go to repair."""
+    if not isinstance(raw, dict):
+        return raw, []
+    extra = [k for k in raw if k not in Plan.model_fields]
+    return ({k: v for k, v in raw.items() if k in Plan.model_fields},
+            [f"dropped unexpected top-level field {k!r}" for k in extra])
 
 
 class Planner:
@@ -279,12 +290,13 @@ class _Run:
             resp_text = self._call(prompt, Plan.model_json_schema(), tag, llm)
             previous = resp_text
             try:
-                plan = Plan.model_validate(_extract_json(resp_text))
+                raw, dropped = _drop_unknown_top_level(_extract_json(resp_text))
+                plan = Plan.model_validate(raw)
             except (ValueError, ValidationError) as e:
                 last_errors = [f"schema: {_short(e) if isinstance(e, ValidationError) else e}"]
                 continue
             plan.ticket_id = t.ticket_id
-            self.notes = normalize_dependencies(plan)
+            self.notes = dropped + normalize_dependencies(plan) + normalize_ears(plan)
             issues = validate_plan(plan, t.ticket_id, requirement_ids(analysis))
             issues += check_conventions(plan, self.conventions)
             errs = errors_only(issues)

@@ -15,12 +15,29 @@ NorthPay is a **simulated** payments company. All data is synthetic.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 143 tests, offline, mock LLM
+pytest                                   # 161 tests, offline, mock LLM
 python -m eval.run_eval                  # metrics table over golden + red-team tickets
 planner ticket fixtures/tickets/NP-101.json        # plan one ticket (mock LLM)
 ```
 
-### With a real local model (Ollama)
+### With the Gemini API (free tier; team default for real runs)
+1. Create a key at Google AI Studio (aistudio.google.com, "Get API key").
+2. Put it in `.env` in the project root (already git-ignored; never commit it):
+   ```
+   GEMINI_API_KEY=your-key-here
+   ```
+3. Run:
+```bash
+planner --llm gemini ticket fixtures/tickets/NP-101.json
+python -m eval.run_eval --llm gemini --out eval/results/gemini.json
+```
+Model: `PLANNER_GEMINI_MODEL` (default `gemini-3.1-flash-lite`; the 2.5 models are closed to new
+keys, and larger flash models such as `gemini-3.8-flash` were often overloaded (HTTP 503) when tested). Rate-limit replies (HTTP 429) are
+retried after the wait the API suggests. Free-tier prompts may be used by Google to improve its
+products, so send only fictional data (all fixtures here are fictional). Tests and CI never call
+the API.
+
+### With a real local model (Ollama, offline backup)
 ```bash
 brew install ollama && ollama serve &    # or the Ollama desktop app
 ollama pull qwen2.5:7b                   # ~4.7 GB; llama3.2:3b (~2 GB) for slow laptops
@@ -58,7 +75,10 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 ## Configuration
 | Variable | Default | Meaning |
 |---|---|---|
-| `PLANNER_LLM` | `mock` | `mock`, `ollama`, or `replay` |
+| `PLANNER_LLM` | `mock` | `mock`, `ollama`, `gemini`, or `replay` |
+| `GEMINI_API_KEY` | unset | Gemini key (read from the environment or `.env`) |
+| `PLANNER_GEMINI_MODEL` | `gemini-3.1-flash-lite` | Gemini model name |
+| `PLANNER_REPLAY_MODEL` | Ollama model | which recorded model `replay` uses |
 | `PLANNER_OLLAMA_MODEL` | `qwen2.5:7b` | Ollama model tag |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server |
 | `PLANNER_OLLAMA_TEMPERATURE` | `0` | sampling temperature (0 = greedy, reproducible) |
@@ -81,8 +101,36 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 | `sandbox/` | stand-in NorthPay Sandbox API (temporary) |
 | `AI_LOG.md` | AI usage log (brief §9) |
 
-## Current results (real model: Ollama qwen2.5:7b on an Apple M4, temperature 0 unless noted)
+## Current results
 Raw data: `eval/results/*.json`. Mock-LLM numbers are not reported (they score hand-written plans).
+
+### Gemini vs Ollama (S6.9; see [ADR 0011](docs/adr/0011-gemini-as-default-real-model.md))
+Same 5 tickets × 3 seeds at temperature 0.7, prompts 0.7.1 for Gemini (0.6.0 for Ollama), with
+the fresh-seed fallback on. A failed run counts as 0.
+
+| | Ollama qwen2.5:7b (local) | Gemini gemini-3.1-flash-lite (free API) |
+|---|---|---|
+| Plans succeeded | 14/15 | 14/15 |
+| Dev average per run | 4.13 ± 0.12 | 3.99 ± 0.88 (one NP-101 failure) |
+| **Held-out average per run** | 3.46 ± 0.97 | **4.53 ± 0.07** |
+| Quality of succeeded plans | 3.4–4.6 | **4.2–4.8** |
+| NP-102 idempotency logic correct | 2 of 3 | **3 of 3** |
+| Time per ticket | 1.5–5 min | **7–75 s** |
+| Full eval (11 tickets) | 20–30 min | ~3 min |
+
+Single greedy run (temperature 0, `eval/results/gemini-3.1-flash-lite.json`): golden 6/6,
+dev quality 4.69, dev correctness 5.0, held-out 4.35; AMB-1 asks; RT-1..4 blocked; 0 false alarms.
+
+The one Gemini failure (NP-101, seed 1) is a labelling slip: the analysis stated "refund must not
+exceed the captured balance" twice (as G3 and C1); story S1.3 implemented it with a 1-cent
+boundary test and listed C1, not G3, so the coverage check failed on both attempts.
+
+Moving to Gemini needed three changes, all with tests: the understand prompt now says that only a
+ticket that names nothing to build is blocking (Gemini first asked for clarification on 5 of 6
+clear tickets); an echoed extra top-level field is dropped with a note; and
+"IF …, THE SYSTEM SHALL" gets its missing THEN added with a note.
+
+### Ollama history (qwen2.5:7b on an Apple M4, temperature 0 unless noted)
 
 **Dev set** = NP-101..103 (team iterated prompts/conventions against them; expect optimism).
 **Held-out** = NP-105 void, NP-106 list (keys frozen in commit `6e99e26` before any model run).
@@ -149,6 +197,7 @@ gate-1 summary.
 ## What I would do next
 1. ~~Measure noise~~ done (S6.7); ~~fresh-seed fallback~~ done (S6.10, 80% → 93% succeeded).
 2. Grow the held-out set (written by a teammate who did not tune prompts) to at least 5 tickets.
-3. Try a stronger model for evaluation runs (larger local model or a hosted free tier); the 7B
-   model's remaining failures are ones repair prompts cannot fix.
+3. ~~Try a stronger model~~ done (S6.9): Gemini is the default real model. Next: merge duplicate
+   requirements in the analysis (the NP-101 G3/C1 slip), and retest larger Gemini flash models
+   when they are not overloaded.
 4. Align with Team 4's v1.0 contract; swap in the instructor repo and answer key.

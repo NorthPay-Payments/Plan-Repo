@@ -1,0 +1,517 @@
+{
+  "aggregate": {
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "per_ticket": {
+      "NP-101": {
+        "ok_rate": "2/3",
+        "held_out": false,
+        "fallback_used": 0,
+        "overall": {
+          "n": 3,
+          "mean": 2.95,
+          "sd": 2.56,
+          "min": 0.0,
+          "max": 4.44
+        },
+        "correctness": {
+          "n": 2,
+          "mean": 3.67,
+          "sd": 0.0,
+          "min": 3.67,
+          "max": 3.67
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 22.41,
+          "sd": 17.18,
+          "min": 11.01,
+          "max": 42.17
+        }
+      },
+      "NP-102": {
+        "ok_rate": "3/3",
+        "held_out": false,
+        "fallback_used": 0,
+        "overall": {
+          "n": 3,
+          "mean": 4.68,
+          "sd": 0.08,
+          "min": 4.64,
+          "max": 4.77
+        },
+        "correctness": {
+          "n": 3,
+          "mean": 5.0,
+          "sd": 0.0,
+          "min": 5.0,
+          "max": 5.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 23.15,
+          "sd": 12.98,
+          "min": 11.57,
+          "max": 37.18
+        }
+      },
+      "NP-103": {
+        "ok_rate": "3/3",
+        "held_out": false,
+        "fallback_used": 0,
+        "overall": {
+          "n": 3,
+          "mean": 4.32,
+          "sd": 0.19,
+          "min": 4.17,
+          "max": 4.53
+        },
+        "correctness": {
+          "n": 3,
+          "mean": 4.2,
+          "sd": 0.8,
+          "min": 3.4,
+          "max": 5.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 26.77,
+          "sd": 28.29,
+          "min": 7.88,
+          "max": 59.29
+        }
+      },
+      "NP-105": {
+        "ok_rate": "3/3",
+        "held_out": true,
+        "fallback_used": 0,
+        "overall": {
+          "n": 3,
+          "mean": 4.54,
+          "sd": 0.3,
+          "min": 4.2,
+          "max": 4.78
+        },
+        "correctness": {
+          "n": 3,
+          "mean": 4.56,
+          "sd": 0.77,
+          "min": 3.67,
+          "max": 5.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 13.65,
+          "sd": 1.26,
+          "min": 12.34,
+          "max": 14.85
+        }
+      },
+      "NP-106": {
+        "ok_rate": "3/3",
+        "held_out": true,
+        "fallback_used": 0,
+        "overall": {
+          "n": 3,
+          "mean": 4.51,
+          "sd": 0.16,
+          "min": 4.4,
+          "max": 4.7
+        },
+        "correctness": {
+          "n": 3,
+          "mean": 4.0,
+          "sd": 0.0,
+          "min": 4.0,
+          "max": 4.0
+        },
+        "seconds": {
+          "n": 3,
+          "mean": 43.85,
+          "sd": 33.87,
+          "min": 6.93,
+          "max": 73.49
+        }
+      }
+    },
+    "dev_overall_per_run": {
+      "n": 3,
+      "mean": 3.99,
+      "sd": 0.88,
+      "min": 2.97,
+      "max": 4.54
+    },
+    "held_out_overall_per_run": {
+      "n": 3,
+      "mean": 4.53,
+      "sd": 0.07,
+      "min": 4.45,
+      "max": 4.59
+    },
+    "temperature": 0.7
+  },
+  "runs": {
+    "1": [
+      {
+        "ticket": "NP-101",
+        "expected": "succeeded",
+        "status": "failed",
+        "ok": false,
+        "tokens": 19493,
+        "iterations": 6,
+        "seconds": 42.17,
+        "quality": null,
+        "held_out": false
+      },
+      {
+        "ticket": "NP-102",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 7209,
+        "iterations": 2,
+        "seconds": 20.7,
+        "quality": {
+          "overall": 4.64,
+          "coverage": 4.33,
+          "testability": 3.86,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "key expiry"
+          ],
+          "failed_logic": []
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-103",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 10279,
+        "iterations": 3,
+        "seconds": 13.14,
+        "quality": {
+          "overall": 4.27,
+          "coverage": 4.43,
+          "testability": 3.5,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 3.4,
+          "missing_concepts": [
+            "no sensitive data in audit"
+          ],
+          "failed_logic": [
+            "audit log stated as append-only",
+            "requester cannot approve their own refund"
+          ]
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": [
+          "[warning] convention:Audit log: UNRESOLVED: plan must specify: the audit log is append-only. Team rule: add: \"IF a client tries to update or delete an audit entry, THEN THE SYSTEM SHALL return 405 because the audit log is append-only\"",
+          "[warning] convention:Approvals: UNRESOLVED: plan must specify: the requester cannot approve their own item. Team rule: add: \"IF the requester tries to approve their own item, THEN THE SYSTEM SHALL return 403\""
+        ]
+      },
+      {
+        "ticket": "NP-105",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 10435,
+        "iterations": 3,
+        "seconds": 13.76,
+        "quality": {
+          "overall": 4.78,
+          "coverage": 4.33,
+          "testability": 4.56,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "unknown payment 404"
+          ],
+          "failed_logic": []
+        },
+        "held_out": true,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-106",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6442,
+        "iterations": 2,
+        "seconds": 51.12,
+        "quality": {
+          "overall": 4.4,
+          "coverage": 5.0,
+          "testability": 3.0,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 4.0,
+          "missing_concepts": [],
+          "failed_logic": [
+            "other merchants' payments are returned"
+          ]
+        },
+        "held_out": true,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      }
+    ],
+    "2": [
+      {
+        "ticket": "NP-101",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6300,
+        "iterations": 2,
+        "seconds": 14.05,
+        "quality": {
+          "overall": 4.42,
+          "coverage": 4.43,
+          "testability": 4.0,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 3.67,
+          "missing_concepts": [
+            "boundary: exact balance"
+          ],
+          "failed_logic": [
+            "exact refundable balance is accepted"
+          ]
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-102",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 9228,
+        "iterations": 3,
+        "seconds": 11.57,
+        "quality": {
+          "overall": 4.77,
+          "coverage": 5.0,
+          "testability": 3.86,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [],
+          "failed_logic": []
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-103",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 8746,
+        "iterations": 3,
+        "seconds": 59.29,
+        "quality": {
+          "overall": 4.17,
+          "coverage": 5.0,
+          "testability": 3.67,
+          "story_size": 3.0,
+          "estimates": 5.0,
+          "correctness": 4.2,
+          "missing_concepts": [],
+          "failed_logic": [
+            "threshold boundary at exactly $500 stated"
+          ]
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-105",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 7040,
+        "iterations": 2,
+        "seconds": 14.85,
+        "quality": {
+          "overall": 4.2,
+          "coverage": 4.33,
+          "testability": 3.0,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 3.67,
+          "missing_concepts": [
+            "unknown payment 404"
+          ],
+          "failed_logic": [
+            "capture after void is rejected"
+          ]
+        },
+        "held_out": true,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-106",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6135,
+        "iterations": 2,
+        "seconds": 6.93,
+        "quality": {
+          "overall": 4.7,
+          "coverage": 5.0,
+          "testability": 4.5,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 4.0,
+          "missing_concepts": [],
+          "failed_logic": [
+            "other merchants' payments are returned"
+          ]
+        },
+        "held_out": true,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      }
+    ],
+    "3": [
+      {
+        "ticket": "NP-101",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 6869,
+        "iterations": 2,
+        "seconds": 11.01,
+        "quality": {
+          "overall": 4.44,
+          "coverage": 5.0,
+          "testability": 3.55,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 3.67,
+          "missing_concepts": [],
+          "failed_logic": [
+            "exact refundable balance is accepted"
+          ]
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-102",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 9237,
+        "iterations": 3,
+        "seconds": 37.18,
+        "quality": {
+          "overall": 4.64,
+          "coverage": 4.33,
+          "testability": 3.86,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "replay returns original"
+          ],
+          "failed_logic": []
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-103",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 7371,
+        "iterations": 2,
+        "seconds": 7.88,
+        "quality": {
+          "overall": 4.53,
+          "coverage": 4.43,
+          "testability": 3.22,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [
+            "no sensitive data in audit"
+          ],
+          "failed_logic": []
+        },
+        "held_out": false,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-105",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 10512,
+        "iterations": 3,
+        "seconds": 12.34,
+        "quality": {
+          "overall": 4.64,
+          "coverage": 5.0,
+          "testability": 3.22,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 5.0,
+          "missing_concepts": [],
+          "failed_logic": []
+        },
+        "held_out": true,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      },
+      {
+        "ticket": "NP-106",
+        "expected": "succeeded",
+        "status": "succeeded",
+        "ok": true,
+        "tokens": 7264,
+        "iterations": 2,
+        "seconds": 73.49,
+        "quality": {
+          "overall": 4.44,
+          "coverage": 5.0,
+          "testability": 3.22,
+          "story_size": 5.0,
+          "estimates": 5.0,
+          "correctness": 4.0,
+          "missing_concepts": [],
+          "failed_logic": [
+            "other merchants' payments are returned"
+          ]
+        },
+        "held_out": true,
+        "fallback_used": false,
+        "unresolved_conventions": []
+      }
+    ]
+  }
+}

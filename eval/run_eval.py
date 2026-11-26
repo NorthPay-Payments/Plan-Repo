@@ -138,7 +138,7 @@ def _print_rows(rows: list[dict]) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--llm", choices=["mock", "ollama", "replay"])
+    ap.add_argument("--llm", choices=["mock", "ollama", "gemini", "replay"])
     ap.add_argument("--out")
     ap.add_argument("--max-seconds", type=float, default=900)
     ap.add_argument("--max-iterations", type=int, default=3)
