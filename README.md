@@ -7,15 +7,17 @@ questions. It asks instead of guessing, and it refuses unsafe tickets.
 
 NorthPay is a **simulated** payments company. All data is synthetic.
 
-> **Temporary pieces:** `sandbox/northpay-sandbox-api/` is a stand-in until the instructor's repo
-> link arrives (`NORTHPAY_REPO_PATH` points elsewhere). The contract in `schemas/` is Team 1's v0.1
-> draft until Team 4 publishes v1.0.
+> **Repos:** this repo is [NorthPay-Payments/Plan-Repo](https://github.com/NorthPay-Payments/Plan-Repo).
+> The class app is `NorthPay-Payments/Initial_Repo` (private); clone it and set `NORTHPAY_REPO_PATH`
+> to plan against it. `sandbox/northpay-sandbox-api/` is the older stand-in and still the default,
+> because the eval results and mock plans were made on it. The manager's shared format
+> (`Govern-Repo/contract.py`, version "1.0") is accepted alongside our v0.1 envelope.
 
 ## Quick start
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 167 tests, offline, mock LLM
+pytest                                   # 182 tests, offline, mock LLM
 python -m eval.run_eval                  # metrics table over golden + red-team tickets
 planner ticket fixtures/tickets/NP-101.json        # plan one ticket (mock LLM)
 ```
@@ -53,6 +55,11 @@ uvicorn planner.service:app --port 8101
 curl -s localhost:8101/tasks -H 'content-type: application/json' \
      -d @fixtures/envelopes/np-101.task.json
 ```
+The same endpoint (and `planner run`) also takes the manager's "1.0" task,
+`{"contract_version": "1.0", "run_id", "agent": "planner", "attempt", "inputs": {"ticket_id"}}`,
+and answers in its result shape (`status`, `outputs`, `errors` as strings; metrics and artifacts
+go inside `outputs`). Ticket text comes from `inputs.ticket`, `inputs.title`/`description`, or
+`<ticket_id>.json` in `PLANNER_TICKETS_DIR`. Example: `fixtures/envelopes/np-101.manager.json`.
 
 ## How it works
 ```
@@ -87,12 +94,13 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 | `PLANNER_LLM_RECORD` | `1` | record Ollama replies to the cache |
 | `PLANNER_LLM_CACHE` | `.llm_cache` | record/replay directory |
 | `NORTHPAY_REPO_PATH` | stand-in sandbox | repository the Planner may read |
+| `PLANNER_TICKETS_DIR` | `fixtures/tickets` | ticket JSON files for manager tasks that send only a `ticket_id` |
 | `PLANNER_ARTIFACTS_DIR` | unset | service writes plan.json / summary.md here |
 
 ## Repository map
 | Path | Contents |
 |---|---|
-| `src/planner/` | `contract.py`, `plan_models.py`, `guards.py`, `validators.py`, `repo_search.py`, `pipeline.py`, `summary.py`, `service.py`, `cli.py`, `llm/`, `prompts/` |
+| `src/planner/` | `contract.py`, `manager_contract.py` (Govern "1.0" adapter), `plan_models.py`, `guards.py`, `validators.py`, `repo_search.py`, `pipeline.py`, `summary.py`, `service.py`, `cli.py`, `llm/`, `prompts/` |
 | `schemas/` | JSON Schemas exported from the models (`planner schemas`) |
 | `fixtures/` | tickets, mock LLM replies, eval answer keys, sample envelopes (`scripts/make_fixtures.py`) |
 | `eval/` | plan-quality rubric and evaluation harness |

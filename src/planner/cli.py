@@ -2,6 +2,7 @@
 
   planner ticket fixtures/tickets/NP-101.json        # wraps a ticket in an envelope
   planner run fixtures/envelopes/np-101.json         # runs a full task envelope
+  planner run fixtures/envelopes/np-101.manager.json # manager's "1.0" format works too
   planner schemas --out schemas/                     # export JSON Schemas
 """
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from planner.contract import CONTRACT_VERSION, ResultEnvelope, TaskEnvelope
 from planner.llm import build_fallback_llm, build_llm
+from planner.manager_contract import is_manager_task, run_manager_task
 from planner.pipeline import Planner
 from planner.plan_models import Plan, TicketAnalysis
 
@@ -87,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
     planner = Planner(build_llm(args.llm), artifacts_dir=args.artifacts,
                       fallback_llm=build_fallback_llm(args.llm))
     data = json.loads(Path(args.path).read_text())
+    if args.cmd == "run" and is_manager_task(data):  # Govern-Repo's "1.0" format
+        out, _ = run_manager_task(planner, data)
+        print(json.dumps(out, indent=2))
+        return 0 if out["status"] != "failed" else 1
     env = (envelope_for_ticket(data, args.clarify, max_seconds=args.max_seconds)
            if args.cmd == "ticket" else data)
     result = planner.run(env)

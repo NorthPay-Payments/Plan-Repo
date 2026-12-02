@@ -24,7 +24,7 @@ fails if the committed schemas drift from the code.
     "repo_ref": {"path": "/sandbox/northpay", "url": null, "branch": "main"},
     "clarifications": ["answers to earlier open questions, on a re-run"]
   },
-  "constraints": {"max_iterations": 2, "read_paths": ["app/", "tests/"],
+  "constraints": {"max_iterations": 2, "read_paths": ["app.py", "app/", "tests/"],
                   "approved_dependencies": null},
   "budget": {"max_tokens": 60000, "max_seconds": 300}
 }
@@ -44,6 +44,20 @@ Error codes: `INVALID_ENVELOPE`, `UNSUPPORTED_CONTRACT_VERSION`, `BAD_MODEL_OUTP
 
 `metrics`: `iterations` (plan attempts), `tokens`, `seconds`, `llm_calls`.
 `artifacts`: `plan` (plan.json) and `summary` (summary.md) when an artifacts directory is set.
+
+## Manager format ("1.0", NorthPay-Payments/Govern-Repo)
+The manager's `contract.py` uses a smaller shape. `POST /tasks` and `planner run` accept it too
+(detected by `contract_version: "1.0"`), translate it to the v0.1 envelope, and reply in kind:
+
+- Task: `{contract_version: "1.0", run_id, agent: "planner", attempt, inputs: {ticket_id, ...}}`.
+  Optional inputs: `ticket` (full object) or `title`/`description`/`source`, `clarifications`,
+  `repo_ref` (only `path`, `url`, `branch` are read). Without ticket text, the Planner loads
+  `<ticket_id>.json` from `PLANNER_TICKETS_DIR`; otherwise the task fails with `INVALID_ENVELOPE`.
+- Result: `{contract_version: "1.0", run_id, agent, status, outputs, errors}`. `errors` are
+  `"CODE: message"` strings; `outputs` adds `task_id`, `metrics` and `artifacts`.
+
+**Open with the Govern team:** who supplies ticket text, and whether `1.0` replaces v0.1 for
+every agent (Builder still uses its own v0.1 with `create_plan`, `run-N`/`t-N` ids, string errors).
 
 ## Plan (Planner output; Builder input after gate 1)
 Extends Appendix B: epics → stories (`text`, EARS `acceptance[]`, Fibonacci `points`,

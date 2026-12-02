@@ -1,5 +1,7 @@
 """HTTP face of the contract: POST /tasks takes a TaskEnvelope and returns a ResultEnvelope.
 
+It also accepts the manager's "1.0" format (Govern-Repo) and answers in that format.
+
 Run: uvicorn planner.service:app --port 8101
 """
 from __future__ import annotations
@@ -12,6 +14,7 @@ from fastapi.responses import JSONResponse
 from planner import __version__
 from planner.contract import CONTRACT_VERSION, ResultEnvelope, TaskEnvelope
 from planner.llm import build_fallback_llm, build_llm
+from planner.manager_contract import is_manager_task, run_manager_task
 from planner.pipeline import Planner
 
 app = FastAPI(title="NorthPay Planner Agent", version=__version__)
@@ -55,6 +58,9 @@ async def run_task(request: Request):
                                 errors=[{"code": "INVALID_ENVELOPE",
                                          "message": "body must be a JSON object"}])
         return JSONResponse(result.model_dump(mode="json"), status_code=422)
+    if is_manager_task(body):  # Govern-Repo's shared "1.0" format
+        out, invalid = run_manager_task(get_planner(), body)
+        return JSONResponse(out, status_code=422 if invalid else 200)
     result = get_planner().run(body)
     code = 422 if any(e.code in {"INVALID_ENVELOPE", "UNSUPPORTED_CONTRACT_VERSION"}
                       for e in result.errors) else 200

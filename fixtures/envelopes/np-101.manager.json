@@ -1,0 +1,7 @@
+{
+  "contract_version": "1.0",
+  "run_id": "run-101",
+  "agent": "planner",
+  "attempt": 1,
+  "inputs": {"ticket_id": "NP-101"}
+}

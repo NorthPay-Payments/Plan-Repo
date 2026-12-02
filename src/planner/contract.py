@@ -52,7 +52,7 @@ class PlanInputs(Strict):
 class Constraints(Strict):
     max_iterations: int = Field(default=2, ge=1, le=5, description="Plan repair attempts.")
     read_paths: list[str] = Field(
-        default_factory=lambda: ["app/", "src/", "tests/", "README.md"],
+        default_factory=lambda: ["app.py", "app/", "src/", "tests/", "README.md"],
         description="Repository paths the Planner may read. The Planner never writes.",
     )
     approved_dependencies: list[str] | None = Field(
