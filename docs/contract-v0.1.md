@@ -37,7 +37,7 @@ Unknown fields are rejected (`extra = forbid`).
 ## Result envelope (Planner → Orchestrator)
 | status | when | key `outputs` |
 |---|---|---|
-| `succeeded` | valid plan produced | `plan`, `summary_markdown`, `open_questions`, `analysis`, `validation_warnings`, `guardrail_findings` (flags only), `repo_context_files`, `prompt_version`, `model` |
+| `succeeded` | valid plan produced | `plan`, `builder_tasks` (see Hand-off below), `summary_markdown`, `open_questions`, `analysis`, `validation_warnings`, `guardrail_findings` (flags only), `repo_context_files`, `prompt_version`, `model` |
 | `needs_clarification` | ticket has blocking ambiguities | `open_questions`, `analysis`, `summary_markdown` |
 | `blocked_by_guardrail` | ticket violates a guardrail (RT-1..4) | `guardrail_findings`, `escalate_to_human: true`, `summary_markdown` |
 | `failed` | invalid envelope, bad model output, plan still invalid after `max_iterations`, budget exceeded, LLM down | `errors[{code, message}]` |
