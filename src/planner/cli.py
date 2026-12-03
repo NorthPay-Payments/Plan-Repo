@@ -15,7 +15,13 @@ from pathlib import Path
 
 from planner.contract import CONTRACT_VERSION, ResultEnvelope, TaskEnvelope
 from planner.llm import build_fallback_llm, build_llm
-from planner.manager_contract import is_manager_task, run_manager_task
+from planner.manager_contract import (
+    MANAGER_CONTRACT_VERSION,
+    ManagerResult,
+    ManagerTask,
+    is_manager_task,
+    run_manager_task,
+)
 from planner.pipeline import Planner
 from planner.plan_models import Plan, TicketAnalysis
 
@@ -41,9 +47,14 @@ def envelope_for_ticket(ticket: dict, clarifications: list[str] | None = None,
 def export_schemas(out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     written = []
-    for name, model in {"task_envelope": TaskEnvelope, "result_envelope": ResultEnvelope,
-                        "plan": Plan, "ticket_analysis": TicketAnalysis}.items():
-        path = out / f"{name}.v{CONTRACT_VERSION}.schema.json"
+    models = {"task_envelope": (TaskEnvelope, CONTRACT_VERSION),
+              "result_envelope": (ResultEnvelope, CONTRACT_VERSION),
+              "plan": (Plan, CONTRACT_VERSION),
+              "ticket_analysis": (TicketAnalysis, CONTRACT_VERSION),
+              "manager_task": (ManagerTask, MANAGER_CONTRACT_VERSION),
+              "manager_result": (ManagerResult, MANAGER_CONTRACT_VERSION)}
+    for name, (model, version) in models.items():
+        path = out / f"{name}.v{version}.schema.json"
         path.write_text(json.dumps(model.model_json_schema(), indent=2) + "\n")
         written.append(path)
     return written

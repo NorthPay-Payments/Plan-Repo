@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "Status": {
+      "enum": [
+        "succeeded",
+        "failed",
+        "needs_clarification",
+        "blocked_by_guardrail"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Govern-Repo make_result(). `outputs` carries the planner's outputs plus task_id,\nmetrics and artifacts; on success that includes `plan` and `builder_tasks`.",
+  "properties": {
+    "contract_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "agent": {
+      "const": "planner",
+      "default": "planner",
+      "title": "Agent",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "outputs": {
+      "additionalProperties": true,
+      "title": "Outputs",
+      "type": "object"
+    },
+    "errors": {
+      "description": "\"CODE: message\" strings",
+      "items": {
+        "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "run_id",
+    "status"
+  ],
+  "title": "ManagerResult",
+  "type": "object"
+}

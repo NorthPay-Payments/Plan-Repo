@@ -18,7 +18,9 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from planner.contract import CONTRACT_VERSION, ResultEnvelope, Status
 
@@ -26,6 +28,47 @@ MANAGER_CONTRACT_VERSION = "1.0"
 _TICKET_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _DEFAULT_TICKETS_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "tickets"
 _REPO_REF_KEYS = {"path", "url", "branch"}
+
+
+class ManagerInputs(BaseModel):
+    """Only ticket_id is required. Unknown keys are allowed (the manager may add its own) and
+    ignored."""
+
+    model_config = ConfigDict(extra="allow")
+    ticket_id: str = Field(min_length=1, max_length=64)
+    ticket: dict[str, Any] | None = Field(
+        default=None, description="Full ticket (our Ticket shape; ticket_id may be omitted). "
+                                  "Wins over title/description.")
+    title: str | None = Field(default=None, max_length=300)
+    description: str | None = Field(default=None, max_length=20_000)
+    source: str | None = None
+    clarifications: list[str] = Field(default_factory=list)
+    repo_ref: dict[str, Any] | None = Field(
+        default=None, description="Only path, url and branch are read (Builder's base is ignored).")
+
+
+class ManagerTask(BaseModel):
+    """Govern-Repo make_task(). Unknown top-level keys are allowed and ignored."""
+
+    model_config = ConfigDict(extra="allow")
+    contract_version: Literal["1.0"]
+    run_id: str = Field(min_length=1)
+    agent: Literal["planner"]
+    attempt: int = Field(default=1, ge=1, strict=True)
+    inputs: ManagerInputs
+
+
+class ManagerResult(BaseModel):
+    """Govern-Repo make_result(). `outputs` carries the planner's outputs plus task_id,
+    metrics and artifacts; on success that includes `plan` and `builder_tasks`."""
+
+    model_config = ConfigDict(extra="forbid")
+    contract_version: Literal["1.0"] = MANAGER_CONTRACT_VERSION
+    run_id: str
+    agent: Literal["planner"] = "planner"
+    status: Status
+    outputs: dict[str, Any] = Field(default_factory=dict)
+    errors: list[str] = Field(default_factory=list, description='"CODE: message" strings')
 
 
 class ManagerTaskError(ValueError):
@@ -72,25 +115,19 @@ def _ticket_from(inputs: dict, ticket_id: str) -> dict:
 
 def from_manager_task(task: dict) -> dict:
     """Manager task (1.0) -> our TaskEnvelope dict (0.1). Raises ManagerTaskError."""
-    if task.get("agent") != "planner":
-        raise ManagerTaskError(f"agent must be 'planner', got {task.get('agent')!r}")
-    run_id = task.get("run_id")
-    if not isinstance(run_id, str) or not run_id:
-        raise ManagerTaskError("run_id is required")
-    attempt = task.get("attempt", 1)
-    if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1:
-        raise ManagerTaskError(f"attempt must be a positive integer, got {attempt!r}")
-    inputs = task.get("inputs")
-    if not isinstance(inputs, dict):
-        raise ManagerTaskError("inputs must be an object")
-    ticket_id = inputs.get("ticket_id")
-    if not isinstance(ticket_id, str) or not ticket_id:
-        raise ManagerTaskError("inputs.ticket_id is required")
+    try:
+        parsed = ManagerTask.model_validate(task)
+    except ValidationError as e:
+        raise ManagerTaskError("; ".join(
+            f"{'.'.join(str(x) for x in err['loc']) or 'task'}: {err['msg']}"
+            for err in e.errors()[:5])) from e
+    inputs = parsed.inputs.model_dump(exclude_none=True)
+    ticket_id, run_id, attempt = parsed.inputs.ticket_id, parsed.run_id, parsed.attempt
 
     plan_inputs: dict[str, Any] = {"ticket": _ticket_from(inputs, ticket_id)}
-    if isinstance(inputs.get("clarifications"), list):
-        plan_inputs["clarifications"] = [str(c) for c in inputs["clarifications"]]
-    if isinstance(inputs.get("repo_ref"), dict):
+    if inputs.get("clarifications"):
+        plan_inputs["clarifications"] = inputs["clarifications"]
+    if inputs.get("repo_ref"):
         # Other teams' repo_ref carries extra keys (Builder: base); keep only what we read.
         ref = {k: v for k, v in inputs["repo_ref"].items() if k in _REPO_REF_KEYS}
         if ref:
@@ -111,25 +148,14 @@ def to_manager_result(task: dict, result: ResultEnvelope) -> dict:
     outputs["task_id"] = result.task_id
     outputs["artifacts"] = [a.model_dump() for a in result.artifacts]
     outputs["metrics"] = result.metrics.model_dump()
-    return {
-        "contract_version": MANAGER_CONTRACT_VERSION,
-        "run_id": str(task.get("run_id") or result.run_id),
-        "agent": "planner",
-        "status": str(result.status),
-        "outputs": outputs,
-        "errors": [f"{e.code}: {e.message}" for e in result.errors],
-    }
+    return ManagerResult(
+        run_id=str(task.get("run_id") or result.run_id), status=result.status, outputs=outputs,
+        errors=[f"{e.code}: {e.message}" for e in result.errors]).model_dump(mode="json")
 
 
 def manager_failure(task: dict, code: str, message: str) -> dict:
-    return {
-        "contract_version": MANAGER_CONTRACT_VERSION,
-        "run_id": str(task.get("run_id") or "unknown"),
-        "agent": "planner",
-        "status": str(Status.FAILED),
-        "outputs": {},
-        "errors": [f"{code}: {message}"],
-    }
+    return ManagerResult(run_id=str(task.get("run_id") or "unknown"), status=Status.FAILED,
+                         errors=[f"{code}: {message}"]).model_dump(mode="json")
 
 
 def run_manager_task(planner, task: dict) -> tuple[dict, bool]:

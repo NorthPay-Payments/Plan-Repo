@@ -1,10 +1,13 @@
 # Planner Interface Contract v0.1 (DRAFT)
 
-> **Status:** draft proposed by Team 1. Team 4 owns the schema registry. When Team 4 publishes
-> v1.0, this file and `schemas/` are replaced by theirs, and the change is recorded in an ADR.
+> **Status:** Team 1's own contract. The manager's shared format lives in
+> [NorthPay-Payments/Govern-Repo](https://github.com/NorthPay-Payments/Govern-Repo)
+> (`contract.py`, version "1.0"); the Planner accepts both (see "Manager format" below). If the
+> teams agree on one contract, this file and `schemas/` follow it, recorded in an ADR.
 
-Machine-readable source of truth: `schemas/*.v0.1.schema.json` (generated from
-`src/planner/contract.py` and `src/planner/plan_models.py` with `planner schemas`). A contract test
+Machine-readable source of truth: `schemas/*.schema.json`, generated from
+`src/planner/contract.py`, `src/planner/plan_models.py` and `src/planner/manager_contract.py`
+with `planner schemas` (`manager_task.v1.0` / `manager_result.v1.0` describe the manager format). A contract test
 fails if the committed schemas drift from the code.
 
 ## Transport
@@ -65,8 +68,11 @@ Extends Appendix B: epics → stories (`text`, EARS `acceptance[]`, Fibonacci `p
 (likelihood, impact, mitigation) instead of strings; plus `assumptions`, `external_dependencies`,
 `open_questions`.
 
-**Proposed hand-off to Team 2:** the Orchestrator turns each approved task into a Builder
-`task_spec` with `{id, title, acceptance: <its story's acceptance>, paths}`.
+**Hand-off to Team 2 (Builder):** on success, `outputs.builder_tasks` lists every task ready to
+send. Each item's `task_spec` is exactly Builder's `{id, title, acceptance}` (the acceptance
+criteria are its story's), so the manager forwards it unchanged. The item also carries
+`ticket_id`, `story_id`, `depends_on` (task ids, including every task of the stories this one's
+story depends on), `paths` and `test`. The list is already in a valid build order.
 
 ## Change process
 Before freeze: edit + regenerate schemas + note in decision log. After v1.0 freeze: RFC + ADR +

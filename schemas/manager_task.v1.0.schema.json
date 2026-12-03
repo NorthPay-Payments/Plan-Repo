@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "ManagerInputs": {
+      "additionalProperties": true,
+      "description": "Only ticket_id is required. Unknown keys are allowed (the manager may add its own) and\nignored.",
+      "properties": {
+        "ticket_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Ticket Id",
+          "type": "string"
+        },
+        "ticket": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Full ticket (our Ticket shape; ticket_id may be omitted). Wins over title/description.",
+          "title": "Ticket"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 20000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "clarifications": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Clarifications",
+          "type": "array"
+        },
+        "repo_ref": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only path, url and branch are read (Builder's base is ignored).",
+          "title": "Repo Ref"
+        }
+      },
+      "required": [
+        "ticket_id"
+      ],
+      "title": "ManagerInputs",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "Govern-Repo make_task(). Unknown top-level keys are allowed and ignored.",
+  "properties": {
+    "contract_version": {
+      "const": "1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "agent": {
+      "const": "planner",
+      "title": "Agent",
+      "type": "string"
+    },
+    "attempt": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "inputs": {
+      "$ref": "#/$defs/ManagerInputs"
+    }
+  },
+  "required": [
+    "contract_version",
+    "run_id",
+    "agent",
+    "inputs"
+  ],
+  "title": "ManagerTask",
+  "type": "object"
+}

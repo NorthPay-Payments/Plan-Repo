@@ -27,6 +27,7 @@ from planner.contract import (
     TaskEnvelope,
 )
 from planner.guards import check_ticket, default_allowlist, is_blocked, redact_pans
+from planner.handoff import builder_tasks
 from planner.llm.base import LLMClient, LLMError
 from planner.plan_models import Plan, TicketAnalysis, requirement_ids
 from planner.repo_search import RepoAccessError, RepoSearch
@@ -202,6 +203,7 @@ class _Run:
         open_questions = list(dict.fromkeys(plan.open_questions + non_blocking))
         outputs = {
             "plan": plan.model_dump(),
+            "builder_tasks": builder_tasks(plan),
             "summary_markdown": plan_markdown(plan, warnings),
             "open_questions": open_questions,
             "analysis": analysis.model_dump(),

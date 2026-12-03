@@ -17,7 +17,7 @@ NorthPay is a **simulated** payments company. All data is synthetic.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 182 tests, offline, mock LLM
+pytest                                   # 187 tests, offline, mock LLM
 python -m eval.run_eval                  # metrics table over golden + red-team tickets
 planner ticket fixtures/tickets/NP-101.json        # plan one ticket (mock LLM)
 ```
@@ -59,7 +59,9 @@ The same endpoint (and `planner run`) also takes the manager's "1.0" task,
 `{"contract_version": "1.0", "run_id", "agent": "planner", "attempt", "inputs": {"ticket_id"}}`,
 and answers in its result shape (`status`, `outputs`, `errors` as strings; metrics and artifacts
 go inside `outputs`). Ticket text comes from `inputs.ticket`, `inputs.title`/`description`, or
-`<ticket_id>.json` in `PLANNER_TICKETS_DIR`. Example: `fixtures/envelopes/np-101.manager.json`.
+`<ticket_id>.json` in `PLANNER_TICKETS_DIR`. Example: `fixtures/envelopes/np-101.manager.json`;
+schemas: `schemas/manager_task.v1.0.schema.json`, `schemas/manager_result.v1.0.schema.json`.
+On success `outputs.builder_tasks` holds each task as a ready Builder `task_spec`, in build order.
 
 ## How it works
 ```
@@ -100,7 +102,7 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 ## Repository map
 | Path | Contents |
 |---|---|
-| `src/planner/` | `contract.py`, `manager_contract.py` (Govern "1.0" adapter), `plan_models.py`, `guards.py`, `validators.py`, `repo_search.py`, `pipeline.py`, `summary.py`, `service.py`, `cli.py`, `llm/`, `prompts/` |
+| `src/planner/` | `contract.py`, `manager_contract.py` (Govern "1.0" adapter), `handoff.py` (Builder task_specs), `plan_models.py`, `guards.py`, `validators.py`, `repo_search.py`, `pipeline.py`, `summary.py`, `service.py`, `cli.py`, `llm/`, `prompts/` |
 | `schemas/` | JSON Schemas exported from the models (`planner schemas`) |
 | `fixtures/` | tickets, mock LLM replies, eval answer keys, sample envelopes (`scripts/make_fixtures.py`) |
 | `eval/` | plan-quality rubric and evaluation harness |

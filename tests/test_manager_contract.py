@@ -56,9 +56,11 @@ def test_builder_style_repo_ref_is_trimmed():
 @pytest.mark.parametrize("task, msg", [
     (make_task("r1", "NP-404"), "no ticket text"),
     (make_task("r1", "../../pyproject"), "not a valid ticket id"),
-    ({**make_task("r1", "NP-101"), "agent": "builder"}, "agent must be"),
+    ({**make_task("r1", "NP-101"), "agent": "builder"}, "agent"),
     ({**make_task("r1", "NP-101"), "attempt": 0}, "attempt"),
-    ({**make_task("r1", "NP-101"), "inputs": {}}, "ticket_id is required"),
+    ({**make_task("r1", "NP-101"), "attempt": "2"}, "attempt"),
+    ({**make_task("r1", "NP-101"), "inputs": {}}, "inputs.ticket_id"),
+    ({**make_task("r1", "NP-101"), "contract_version": "0.1"}, "contract_version"),
 ])
 def test_bad_tasks_are_rejected(task, msg):
     with pytest.raises(ManagerTaskError, match=msg):
@@ -103,3 +105,35 @@ def test_default_read_paths_include_root_app_py(tmp_path):
     (tmp_path / "secrets.py").write_text("x = 1\n")
     files = RepoSearch(tmp_path, Constraints().read_paths).files()
     assert "app.py" in files and "secrets.py" not in files
+
+
+def test_inline_ticket_without_its_own_id():
+    env = from_manager_task(make_task("r1", "NP-998", inputs={"ticket": {"title": "Ping"}}))
+    assert env["inputs"]["ticket"] == {"title": "Ping", "ticket_id": "NP-998"}
+
+
+def test_builder_tasks_fit_builder_task_spec():
+    """Build-Repo task-envelope-v0.1.json: task_spec has exactly id, title, acceptance."""
+    out, _ = run_manager_task(Planner(MockLLM()), make_task("run-7", "NP-103"))
+    items = out["outputs"]["builder_tasks"]
+    plan_tasks = [t["id"] for e in out["outputs"]["plan"]["epics"] for s in e["stories"]
+                  for t in s["tasks"]]
+    assert sorted(i["task_spec"]["id"] for i in items) == sorted(plan_tasks)
+    seen = set()
+    for item in items:
+        spec = item["task_spec"]
+        assert set(spec) == {"id", "title", "acceptance"} and spec["title"]
+        assert spec["acceptance"] and all(isinstance(a, str) for a in spec["acceptance"])
+        assert set(item["depends_on"]) <= seen, "a task came before something it needs"
+        seen.add(spec["id"])
+
+
+def test_story_dependencies_flow_to_tasks():
+    from planner.handoff import builder_tasks
+    from planner.plan_models import Plan
+    plan = Plan.model_validate(json.loads(
+        open("fixtures/mock_llm/plan__NP-103.json").read()))
+    by_id = {i["task_spec"]["id"]: i for i in builder_tasks(plan)}
+    story = next(s for s in plan.stories() if s.depends_on)
+    needed = {t.id for s in plan.stories() if s.id in story.depends_on for t in s.tasks}
+    assert needed <= set(by_id[story.tasks[0].id]["depends_on"])
