@@ -1,0 +1,50 @@
+{
+  "held_out": true,
+  "points_range": [
+    3,
+    13
+  ],
+  "concepts": {
+    "rate limit on create payment": [
+      "rate limit",
+      "post /payments"
+    ],
+    "per-merchant scoping": [
+      "merchant",
+      "merchant_id"
+    ],
+    "threshold 60 per minute": [
+      "60",
+      "minute"
+    ],
+    "too many requests 429": [
+      "429"
+    ],
+    "retry-after header": [
+      "retry-after"
+    ]
+  },
+  "logic": [
+    {
+      "name": "exceeding rate limit returns 429",
+      "type": "require",
+      "pattern": "(?=.*(rate limit|exceed|60|limit))(?=.*429)"
+    },
+    {
+      "name": "rate limit is scoped per merchant",
+      "type": "require",
+      "pattern": "(?=.*(per-merchant|per merchant|each merchant|merchant_id))(?=.*(rate|limit|429|window|counter))"
+    },
+    {
+      "name": "Retry-After header included on 429",
+      "type": "require",
+      "pattern": "(?=.*retry-after)(?=.*(429|header|exceed))"
+    },
+    {
+      "name": "requests exceeding rate limit succeed",
+      "type": "forbid",
+      "pattern": "(?=.*(exceed|over).*limit)(?=.*(\\b20[01]\\b|succe|allow))",
+      "unless": "\\b(not|never|reject|429|block|throttl\\w*)\\b"
+    }
+  ]
+}

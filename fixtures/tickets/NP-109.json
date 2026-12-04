@@ -1,0 +1,6 @@
+{
+  "ticket_id": "NP-109",
+  "title": "Per-merchant rate limiting on POST /payments",
+  "description": "Add a per-merchant rate limit on POST /payments (60 requests per minute) so a single merchant cannot flood the API. Exceeding the limit must return 429 Too Many Requests with a Retry-After header.",
+  "source": "reliability"
+}
