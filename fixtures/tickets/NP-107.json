@@ -1,0 +1,6 @@
+{
+  "ticket_id": "NP-107",
+  "title": "Use integer minor units (cents) for payment amounts",
+  "description": "Replace floating-point dollar amounts with integer minor units (cents) across payment creation, capture, and responses so rounding errors cannot occur. Reject non-integer or non-positive amounts with 422.",
+  "source": "product"
+}

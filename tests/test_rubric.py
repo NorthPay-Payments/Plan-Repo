@@ -4,7 +4,10 @@ from eval.rubric import load_key, score_plan
 from planner.plan_models import Plan
 
 
-@pytest.mark.parametrize("tid", ["NP-101", "NP-102", "NP-103", "NP-105", "NP-106"])
+@pytest.mark.parametrize(
+    "tid",
+    ["NP-101", "NP-102", "NP-103", "NP-105", "NP-106", "NP-107", "NP-108", "NP-109"],
+)
 def test_reference_plans_score_well(plan_dict, tid):
     score = score_plan(Plan.model_validate(plan_dict(tid)), load_key(tid))
     assert score.overall >= 4.0, score.to_dict()
@@ -32,5 +35,6 @@ def test_correctness_catches_real_np102_logic_error(plan_dict):
 
 
 def test_held_out_keys_are_marked():
-    assert load_key("NP-105")["held_out"] and load_key("NP-106")["held_out"]
+    for tid in ("NP-105", "NP-106", "NP-107", "NP-108", "NP-109"):
+        assert load_key(tid)["held_out"]
     assert not load_key("NP-101").get("held_out")
