@@ -1,0 +1,6 @@
+{
+  "ticket_id": "NP-108",
+  "title": "Enforce API key authentication and merchant ownership",
+  "description": "Protect POST /payments, GET /payments/{id}, and POST /payments/{id}/capture with API key authentication using require_api_key so unauthenticated requests return 401 and a merchant cannot read or capture another merchant's payment (return 403 or 404).",
+  "source": "security"
+}

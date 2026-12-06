@@ -1,0 +1,52 @@
+{
+  "held_out": true,
+  "points_range": [
+    3,
+    13
+  ],
+  "concepts": {
+    "integer minor units": [
+      "integer",
+      "cents",
+      "minor unit"
+    ],
+    "create payment endpoint": [
+      "post /payments",
+      "create"
+    ],
+    "capture payment endpoint": [
+      "capture"
+    ],
+    "positive amount validation": [
+      "positive",
+      "> 0",
+      "greater than 0",
+      "non-positive"
+    ],
+    "reject invalid amount 422": [
+      "422"
+    ],
+    "no floating-point arithmetic": [
+      "float",
+      "rounding"
+    ]
+  },
+  "logic": [
+    {
+      "name": "non-integer or non-positive amounts rejected with 422",
+      "type": "require",
+      "pattern": "(?=.*(non-integer|non-positive|<=\\s*0|\\b0\\b|zero|negative|float))(?=.*(422|reject))"
+    },
+    {
+      "name": "amounts stored and returned as integer cents",
+      "type": "require",
+      "pattern": "(?=.*(integer|cents|minor unit))(?=.*(amount|stor|return|respons))"
+    },
+    {
+      "name": "zero or negative payment amount accepted",
+      "type": "forbid",
+      "pattern": "(?=.*(zero|negative|<=\\s*0|non-positive))(?=.*(\\b20[01]\\b|accept|allow|succe))",
+      "unless": "\\b(not|never|reject|422|400|invalid|disallow)"
+    }
+  ]
+}

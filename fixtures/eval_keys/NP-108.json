@@ -1,0 +1,51 @@
+{
+  "held_out": true,
+  "points_range": [
+    3,
+    13
+  ],
+  "concepts": {
+    "api key dependency": [
+      "require_api_key",
+      "x-api-key",
+      "api key"
+    ],
+    "unauthenticated 401": [
+      "401"
+    ],
+    "merchant ownership check": [
+      "merchant_id",
+      "merchant",
+      "ownership"
+    ],
+    "cross-merchant access rejected": [
+      "403",
+      "404"
+    ],
+    "get and capture endpoints protected": [
+      "capture",
+      "get /payments"
+    ],
+    "create endpoint protected": [
+      "post /payments"
+    ]
+  },
+  "logic": [
+    {
+      "name": "missing or invalid API key returns 401",
+      "type": "require",
+      "pattern": "(?=.*(api key|x-api-key|unauthenticated|invalid key|missing key))(?=.*401)"
+    },
+    {
+      "name": "cross-merchant read or capture is rejected",
+      "type": "require",
+      "pattern": "(?=.*((another|other|different) merchant|does not match.*merchant|merchant.*mismatch|not own))(?=.*(403|404|reject|deny|forbid))"
+    },
+    {
+      "name": "unauthenticated request succeeds",
+      "type": "forbid",
+      "pattern": "(?=.*(unauthenticated|without.*key|missing.*key|invalid.*key))(?=.*(\\b20[01]\\b|succe|allow))",
+      "unless": "\\b(not|never|reject|401|deny|block)"
+    }
+  ]
+}
