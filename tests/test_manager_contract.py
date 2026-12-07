@@ -100,7 +100,7 @@ def test_cli_runs_manager_fixture(tmp_path, capsys, monkeypatch):
 
 
 def test_default_read_paths_include_root_app_py(tmp_path):
-    # The class repo (Initial_Repo) keeps all its code in a root app.py.
+    # The class repo (Target_Repo) keeps all its code in a root app.py.
     (tmp_path / "app.py").write_text("def create_server(): ...\n")
     (tmp_path / "secrets.py").write_text("x = 1\n")
     files = RepoSearch(tmp_path, Constraints().read_paths).files()

@@ -13,6 +13,14 @@ fails if the committed schemas drift from the code.
 ## Transport
 `POST /tasks` (JSON body = task envelope) → JSON result envelope.
 `GET /health`, `GET /schemas`. HTTP 422 = invalid envelope; otherwise HTTP 200 with a `status`.
+Team 4's manager uses the command line instead: `planner --llm <model> --artifacts <dir> run <task.json>
+--format json` (exit code 1 on `failed`, but the JSON result is always printed).
+
+**Budget:** send at least `{"max_tokens": 30000, "max_seconds": 180}`. Measured on Gemini
+gemini-3.1-flash-lite: 3,500–8,000 tokens and about 6 s per ticket, more when a repair round or the
+fresh-seed fallback runs, and up to 90 s of waiting when the free tier rate-limits. Even the offline
+mock model uses about 4,600 tokens, so a 4,000-token budget fails every ticket with
+`BUDGET_EXCEEDED`.
 
 ## Task envelope (Orchestrator → Planner)
 ```json
@@ -59,8 +67,9 @@ The manager's `contract.py` uses a smaller shape. `POST /tasks` and `planner run
 - Result: `{contract_version: "1.0", run_id, agent, status, outputs, errors}`. `errors` are
   `"CODE: message"` strings; `outputs` adds `task_id`, `metrics` and `artifacts`.
 
-**Open with the Govern team:** who supplies ticket text, and whether `1.0` replaces v0.1 for
-every agent (Builder still uses its own v0.1 with `create_plan`, `run-N`/`t-N` ids, string errors).
+**Settled (2026-12-06, Govern-Repo ADR 0002):** Team 4 does not use this format. Its adapter
+(`adapters/planner.py`) sends our native v0.1 envelope with the full ticket, and reads
+`builder_tasks` from our result. This section is kept so older callers still work.
 
 ## Plan (Planner output; Builder input after gate 1)
 Extends Appendix B: epics → stories (`text`, EARS `acceptance[]`, Fibonacci `points`,

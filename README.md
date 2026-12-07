@@ -8,10 +8,13 @@ questions. It asks instead of guessing, and it refuses unsafe tickets.
 NorthPay is a **simulated** payments company. All data is synthetic.
 
 > **Repos:** this repo is [NorthPay-Payments/Plan-Repo](https://github.com/NorthPay-Payments/Plan-Repo).
-> The class app is `NorthPay-Payments/Initial_Repo` (private); clone it and set `NORTHPAY_REPO_PATH`
+> The class app is `NorthPay-Payments/Target_Repo` (private); clone it and set `NORTHPAY_REPO_PATH`
 > to plan against it. `sandbox/northpay-sandbox-api/` is the older stand-in and still the default,
-> because the eval results and mock plans were made on it. The manager's shared format
-> (`Govern-Repo/contract.py`, version "1.0") is accepted alongside our v0.1 envelope.
+> because the eval results and mock plans were made on it. The manager (Team 4,
+> [Govern-Repo](https://github.com/NorthPay-Payments/Govern-Repo)) calls `planner run` with our native
+> v0.1 envelope through its own adapter (`adapters/planner.py`) and builds `outputs.builder_tasks`
+> in order. Give the Planner at least **30,000 tokens and 180 s**; a real Gemini run uses about
+> 3,500–8,000 tokens. The older manager "1.0" format below is still accepted but Team 4 does not use it.
 
 ## Quick start
 ```bash
