@@ -130,6 +130,10 @@ the fresh-seed fallback on. A failed run counts as 0.
 Single greedy run (temperature 0, `eval/results/gemini-3.1-flash-lite.json`): golden 6/6,
 dev quality 4.82, dev correctness 5.0, held-out 4.36; AMB-1 asks; RT-1..4 blocked; 0 false alarms.
 
+Expanded 5-ticket held-out greedy run (temperature 0, `eval/results/gemini-3.1-flash-lite-s6.8.json`,
+after freezing NP-107..109): golden **9/9**, dev quality **4.82**, dev correctness **5.0**,
+**held-out (NP-105..109) quality 4.57**, **held-out correctness 4.6**; AMB-1 asks; RT-1..4 blocked; 0 false alarms.
+
 **The fix that mattered most: Gemini was silently rejecting the plan schema.** Its API returns
 HTTP 400 ("too many states for serving") for our full Plan schema because of the length limits,
 number ranges and regex patterns. The client fell back to plain JSON, so Gemini guessed the plan
@@ -212,7 +216,7 @@ gate-1 summary.
 
 ## What I would do next
 1. ~~Measure noise~~ done (S6.7); ~~fresh-seed fallback~~ done (S6.10, 80% → 93% succeeded).
-2. Grow the held-out set (written by a teammate who did not tune prompts) to at least 5 tickets.
+2. ~~Grow the held-out set~~ done (S6.8, 5 tickets: NP-105..109).
 3. ~~Try a stronger model~~ done (S6.9): Gemini is the default real model. Next: retest larger
    Gemini flash models when they are not overloaded.
 4. Align with Team 4's v1.0 contract; swap in the instructor repo and answer key.
