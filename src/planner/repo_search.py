@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MAX_FILE_BYTES = 200_000
+# defs and classes at any depth; assignments at module or class level (indent <= 4), which is
+# where in-memory stores and route tables live (Target_Repo: `payments = {}` on the handler).
+_DEF = re.compile(r"^\s*(async\s+def|def|class)\s+\w|^ {0,4}[A-Za-z_]\w*\s*(:[^=]*)?=[^=]")
 TEXT_SUFFIXES = {".py", ".md", ".txt", ".toml", ".cfg", ".ini", ".json", ".yaml", ".yml", ".sql"}
 
 
@@ -68,11 +71,34 @@ class RepoSearch:
                         return hits
         return hits
 
-    def context_block(self, terms: list[str], max_chars: int = 6000) -> tuple[str, list[str]]:
+    def outline(self, max_lines_per_file: int = 40) -> list[str]:
+        """Every function, class and module-level name in the readable Python files, by line.
+
+        Search hits alone let the model guess the layout: on Target_Repo (one app.py) gemini
+        planned files like app/api.py and alembic migrations because it never saw how the code
+        was organised. The outline is small and shows the real structure.
+        """
+        out = []
+        for rel in self.files():
+            if not rel.endswith(".py"):
+                continue
+            defs = [f"{rel}:{n}: {line.strip()[:120]}"
+                    for n, line in enumerate(self.read(rel).splitlines(), 1)
+                    if _DEF.match(line)]
+            out += defs[:max_lines_per_file]
+        return out
+
+    def context_block(self, terms: list[str], max_chars: int = 9000) -> tuple[str, list[str]]:
         """Return (prompt-ready context, list of files referenced)."""
         lines = [f"Files: {', '.join(self.files())}"]
+        outline = self.outline()
+        if outline:
+            lines += ["Code outline (every def, class and module-level name):", *outline]
         hits = self.search(terms)
+        if hits:
+            lines.append("Lines matching the ticket's search terms:")
         for h in hits:
             lines.append(f"{h.path}:{h.line}: {h.text}")
         text = "\n".join(lines)
-        return text[:max_chars], sorted({h.path for h in hits})
+        files = sorted({h.path for h in hits} | {o.split(":", 1)[0] for o in outline})
+        return text[:max_chars], files

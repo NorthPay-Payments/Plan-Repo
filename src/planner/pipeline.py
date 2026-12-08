@@ -36,8 +36,9 @@ from planner.vagueness import GENERIC_QUESTIONS, is_too_vague
 from planner.validators import (
     Issue,
     check_conventions,
+    check_paths,
     errors_only,
-    is_convention_issue,
+    is_soft_issue,
     normalize_dependencies,
     normalize_ears,
     validate_plan,
@@ -241,6 +242,7 @@ class _Run:
         try:
             search = RepoSearch(root, self.env.constraints.read_paths)
             text, files = search.context_block(terms)
+            self.repo_files = search.files()
             return text, files, None
         except RepoAccessError as e:
             return "(repository unavailable)", [], f"repository context skipped: {e}"
@@ -301,12 +303,14 @@ class _Run:
             self.notes = dropped + normalize_dependencies(plan) + normalize_ears(plan)
             issues = validate_plan(plan, t.ticket_id, requirement_ids(analysis))
             issues += check_conventions(plan, self.conventions)
+            issues += check_paths(plan, getattr(self, "repo_files", []))
             errs = errors_only(issues)
             if not errs:
                 return plan, issues
-            if attempt == max_iter and all(is_convention_issue(e) for e in errs):
-                # Keep a structurally valid plan whose only problem is a convention the model
-                # could not fix; flag it loudly for the gate-1 reviewer instead of losing it.
+            if attempt == max_iter and all(is_soft_issue(e) for e in errs):
+                # Keep a structurally valid plan whose only problems are conventions or file
+                # paths the model could not fix; flag them loudly for the gate-1 reviewer
+                # instead of losing the plan.
                 kept = [i for i in issues if i not in errs]
                 kept += [Issue("warning", e.where, f"UNRESOLVED: {e.message}") for e in errs]
                 return plan, kept

@@ -32,3 +32,18 @@ def test_planner_has_no_write_api(repo):
 def test_missing_repo_raises(tmp_path):
     with pytest.raises(RepoAccessError):
         RepoSearch(tmp_path / "missing", ["app/"])
+
+
+def test_outline_lists_defs_and_module_level_names(tmp_path):
+    (tmp_path / "app.py").write_text(
+        "import re\n\nclass Handler:\n    payments = {}\n\n    def do_POST(self):\n"
+        "        local = 1\n        return local\n\ndef create_server():\n    return 1\n")
+    lines = RepoSearch(tmp_path, ["app.py"]).outline()
+    assert lines == ["app.py:3: class Handler:", "app.py:4: payments = {}",
+                     "app.py:6: def do_POST(self):", "app.py:10: def create_server():"]
+
+
+def test_context_block_includes_the_outline(tmp_path):
+    (tmp_path / "app.py").write_text("def capture(amount):\n    return amount\n")
+    text, files = RepoSearch(tmp_path, ["app.py"]).context_block(["nothing-matches"])
+    assert "app.py:1: def capture(amount):" in text and files == ["app.py"]

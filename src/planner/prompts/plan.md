@@ -38,6 +38,10 @@ How to plan:
   explaining the size.
 - 1-4 tasks per story, each about one day of work, with a "test" field saying how it is verified
   and the likely "paths". Use depends_on for order (story ids for stories, task ids for tasks).
+- "paths" must be files listed in the repository context, or new files inside folders that
+  already exist there. Build on the code as it is: do not invent new packages, frameworks,
+  databases or migrations the repository does not have. If the code keeps data in memory, plan
+  for that (and name persistence as a risk or assumption, not a task).
 - IDs: epics E1, E2...; stories S1.1, S1.2... (prefix = epic number); tasks T1.1.1, T1.1.2...
 - risks[]: id R1..., description, likelihood/impact (low|medium|high), mitigation. Include
   money-accuracy, concurrency and security risks where relevant.

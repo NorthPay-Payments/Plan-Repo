@@ -219,3 +219,29 @@ def test_nested_extra_key_still_fails_validation(envelope, plan_dict):
     env["constraints"] = {"max_iterations": 1}
     res = Planner(MockLLM({"plan:NP-101": [d]})).run(env)
     assert res.status == Status.FAILED and "surprise" in res.errors[0].message
+
+
+def test_invented_paths_are_repaired_then_kept_as_warnings(envelope, tmp_path):
+    """A repo without app/: the mock's stand-in paths can't be fixed, so the plan is kept and
+    every bad path is flagged for the gate-1 reviewer (Target_Repo + mock demo)."""
+    (tmp_path / "app.py").write_text("class Handler:\n    payments = {}\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_api.py").write_text("def test_x():\n    pass\n")
+    env = envelope("NP-101")
+    env["inputs"]["repo_ref"] = {"path": str(tmp_path)}
+    llm = MockLLM()
+    res = Planner(llm).run(env)
+    assert res.status == "succeeded"
+    assert any(c["tag"] == "repair:NP-101" for c in llm.calls)
+    flagged = [w for w in res.outputs["validation_warnings"] if "paths:" in w]
+    assert flagged and all("UNRESOLVED" in w for w in flagged)
+
+
+def test_prompt_shows_the_code_outline(envelope, tmp_path):
+    (tmp_path / "app.py").write_text("class PaymentHandler:\n    payments = {}\n")
+    env = envelope("NP-101")
+    env["inputs"]["repo_ref"] = {"path": str(tmp_path)}
+    llm = MockLLM()
+    Planner(llm).run(env)
+    plan_prompt = next(c["user"] for c in llm.calls if c["tag"] == "plan:NP-101")
+    assert "app.py:2: payments = {}" in plan_prompt

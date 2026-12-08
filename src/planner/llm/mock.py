@@ -41,6 +41,10 @@ class MockLLM:
             raise LLMError(f"MockLLM has no response for tag {tag!r}")
         stage, _, ticket = tag.partition(":")
         path = self.fixtures_dir / f"{stage}__{ticket}.json"
+        if stage == "repair" and not path.exists():
+            # No recorded repair: answer like a model that cannot fix it, with the same plan.
+            # Soft issues (e.g. paths that only exist in another repo) then end as warnings.
+            path = self.fixtures_dir / f"plan__{ticket}.json"
         if not path.exists():
             raise LLMError(f"MockLLM has no response for tag {tag!r} ({path.name} missing)")
         return path.read_text()

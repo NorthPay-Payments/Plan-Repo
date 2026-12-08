@@ -16,11 +16,12 @@ fails if the committed schemas drift from the code.
 Team 4's manager uses the command line instead: `planner --llm <model> --artifacts <dir> run <task.json>
 --format json` (exit code 1 on `failed`, but the JSON result is always printed).
 
-**Budget:** send at least `{"max_tokens": 30000, "max_seconds": 180}`. Measured on Gemini
-gemini-3.1-flash-lite: 3,500–8,000 tokens and about 6 s per ticket, more when a repair round or the
-fresh-seed fallback runs, and up to 90 s of waiting when the free tier rate-limits. Even the offline
-mock model uses about 4,600 tokens, so a 4,000-token budget fails every ticket with
-`BUDGET_EXCEEDED`.
+**Budget:** send at least `{"max_tokens": 30000, "max_seconds": 300}`. Measured on Gemini
+gemini-3.1-flash-lite against Target_Repo: 3,700–6,800 tokens per ticket. Time is usually under a
+minute, but waiting out Gemini's 429/503 retries has taken 147 s and once 322 s for one ticket. The
+offline mock model uses about 4,600 tokens (about 13,600 on Target_Repo, where its recorded plans'
+paths fail the path check and two repair rounds run), so a 4,000-token budget fails every ticket
+with `BUDGET_EXCEEDED`.
 
 ## Task envelope (Orchestrator → Planner)
 ```json

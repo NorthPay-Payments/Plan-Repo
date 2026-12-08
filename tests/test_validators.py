@@ -1,7 +1,13 @@
 import pytest
 
 from planner.plan_models import Plan
-from planner.validators import ears_kind, errors_only, normalize_dependencies, validate_plan
+from planner.validators import (
+    check_paths,
+    ears_kind,
+    errors_only,
+    normalize_dependencies,
+    validate_plan,
+)
 
 
 @pytest.mark.parametrize("ac, kind", [
@@ -173,3 +179,29 @@ def test_no_hint_when_nothing_matches(plan_dict):
     from planner.validators import likely_covering_story
     assert likely_covering_story("Rotate webhook signing secrets quarterly",
                                  Plan.model_validate(plan_dict())) is None
+
+
+def _plan_with_paths(plan_dict, paths):
+    plan = Plan.model_validate(plan_dict())
+    plan.tasks()[0].paths = paths
+    for task in plan.tasks()[1:]:
+        task.paths = []
+    return plan
+
+
+@pytest.mark.parametrize("paths, bad", [
+    (["app.py", "tests/test_api.py"], []),                      # existing files
+    (["tests/test_refunds.py", "refunds.py"], []),              # new files in existing folders
+    (["app/api.py"], ["app/api.py"]),                           # invented package
+    (["alembic/versions/"], ["alembic/versions/"]),             # invented migrations folder
+    (["tests"], []),                                            # an existing folder
+])
+def test_check_paths(plan_dict, paths, bad):
+    issues = check_paths(_plan_with_paths(plan_dict, paths),
+                         ["README.md", "app.py", "tests/test_api.py"])
+    assert [i.message.split("'")[1] for i in issues] == bad
+    assert all(i.where.startswith("paths:") for i in issues)
+
+
+def test_check_paths_skipped_without_repo(plan_dict):
+    assert check_paths(_plan_with_paths(plan_dict, ["anything/at/all.py"]), []) == []

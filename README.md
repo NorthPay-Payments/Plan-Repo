@@ -13,14 +13,14 @@ NorthPay is a **simulated** payments company. All data is synthetic.
 > because the eval results and mock plans were made on it. The manager (Team 4,
 > [Govern-Repo](https://github.com/NorthPay-Payments/Govern-Repo)) calls `planner run` with our native
 > v0.1 envelope through its own adapter (`adapters/planner.py`) and builds `outputs.builder_tasks`
-> in order. Give the Planner at least **30,000 tokens and 180 s**; a real Gemini run uses about
-> 3,500–8,000 tokens. The older manager "1.0" format below is still accepted but Team 4 does not use it.
+> in order. Give the Planner at least **30,000 tokens and 300 s**; a real Gemini run uses about
+> 3,700–6,800 tokens, and waiting out Gemini's overload retries has taken up to 322 s. The older manager "1.0" format below is still accepted but Team 4 does not use it.
 
 ## Quick start
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 187 tests, offline, mock LLM
+pytest                                   # 216 tests, offline, mock LLM
 python -m eval.run_eval                  # metrics table over golden + red-team tickets
 planner ticket fixtures/tickets/NP-101.json        # plan one ticket (mock LLM)
 ```
@@ -116,6 +116,29 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 
 ## Current results
 Raw data: `eval/results/*.json`. Mock-LLM numbers are not reported (they score hand-written plans).
+
+### The real class app (Target_Repo), prompts 0.8.0
+`eval/results/gemini-target-repo-prompts-0.8.0.json`: Gemini at temperature 0 on all 14 tickets
+with the Planner reading `NorthPay-Payments/Target_Repo` (one `app.py`, in-memory store,
+`unittest`).
+
+| | prompts 0.7.2 (`gemini-target-repo-prompts-0.7.2.json`) | **prompts 0.8.0** |
+|---|---|---|
+| Tickets behaving as expected | 14/14 | **14/14** |
+| Plan quality, dev / held-out | 4.71 / 4.68 | 4.58 / 4.51 (within run-to-run noise) |
+| Plans naming files the app does not have | **4 of 9** (`app/api.py`, `app/webhooks.py`, `app/auth.py`) | **0 of 9** |
+| Plans adding database migrations (`alembic/versions/`) | **3 of 9** | **0 of 9** |
+| Tokens per ticket | 3,500–6,800 | 3,700–6,800 |
+
+**What changed:** the rubric never checked file paths, so 0.7.2 scored well while sending the
+Builder to files that do not exist. The Planner only showed the model lines matching the
+ticket's search words, so it usually never saw `app.py`'s structure (NP-103 and NP-104 saw no
+code at all) and guessed a layout. 0.8.0 adds a code outline (every def, class and
+module-level name, so the in-memory `payments = {}` is visible), a prompt rule to use files that
+exist and to plan around the app as it is, and a path check that sends invented paths back for
+repair. If the last repair can't fix them, the plan is kept and each path is flagged
+`UNRESOLVED` for the plan reviewer, the same rule as team conventions. Persistence now shows up
+where it belongs, as a risk ("plan for database migration in a future ticket"), not a task.
 
 ### Gemini vs Ollama (S6.9; see [ADR 0011](docs/adr/0011-gemini-as-default-real-model.md))
 Same 5 tickets × 3 seeds at temperature 0.7, prompts 0.7.2 for Gemini (0.6.0 for Ollama), with

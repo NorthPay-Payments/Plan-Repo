@@ -252,8 +252,45 @@ def check_conventions(plan: Plan, sections) -> list[Issue]:
     return issues
 
 
+def check_paths(plan: Plan, repo_files: list[str]) -> list[Issue]:
+    """Task paths must be files the repository has, or new files in folders it has.
+
+    Real gemini-3.1-flash-lite slip on Target_Repo (one app.py, in-memory store): plans named
+    app/api.py, app/webhooks.py and alembic/versions/, a layout and a database the app does not
+    have. The Builder would be sent to build the wrong thing. Skipped when the repository could
+    not be read. Code 'paths' lets the pipeline keep a plan whose bad path survives the last
+    repair, flagged for the gate-1 reviewer (Team 4 never lets paths widen allowed_paths).
+    """
+    if not repo_files:
+        return []
+    existing = set(repo_files)
+    folders = {""} | {f.rsplit("/", 1)[0] for f in repo_files if "/" in f}
+    for folder in list(folders):  # parents of nested folders exist too
+        while "/" in folder:
+            folder = folder.rsplit("/", 1)[0]
+            folders.add(folder)
+    issues = []
+    for task in plan.tasks():
+        for path in task.paths:
+            clean = path.strip().strip("/")
+            parent = clean.rsplit("/", 1)[0] if "/" in clean else ""
+            if clean in existing or clean in folders or (parent in folders and "." in clean):
+                continue
+            issues.append(Issue("error", f"paths:{task.id}",
+                                f"path {path!r} is not in the repository and its folder does not "
+                                f"exist. Use the files listed in the repository context "
+                                f"({', '.join(repo_files[:12])}), or a new file in one of those "
+                                f"folders; do not invent a new layout or framework"))
+    return issues
+
+
 def is_convention_issue(issue: Issue) -> bool:
     return issue.where.startswith("convention:")
+
+
+def is_soft_issue(issue: Issue) -> bool:
+    """Issues a plan may keep (as warnings) when the last repair could not fix them."""
+    return is_convention_issue(issue) or issue.where.startswith("paths:")
 
 
 def errors_only(issues: list[Issue]) -> list[Issue]:
