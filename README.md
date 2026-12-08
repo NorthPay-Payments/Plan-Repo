@@ -246,3 +246,6 @@ gate-1 summary.
 3. ~~Try a stronger model~~ done (S6.9): Gemini is the default real model. Next: retest larger
    Gemini flash models when they are not overloaded.
 4. Align with Team 4's v1.0 contract; swap in the instructor repo and answer key.
+
+## License
+[MIT](LICENSE), © 2026 Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan.

@@ -10,3 +10,6 @@ runs/
 .llm_cache/
 .DS_Store
 *.egg-info/
+
+# Final presentation deck: local only (the live deck is a claude.ai artifact)
+presentation/

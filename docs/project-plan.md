@@ -23,6 +23,8 @@ long-term memory and the audit log (Team 4), real payment data.
 | Contract tests pass from a fresh clone | 100 % |
 
 ## 2. Stakeholders and roles
+**Team 1 members:** Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan.
+
 | Role | Person |
 |---|---|
 | Product Owner | TODO |
