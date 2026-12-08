@@ -84,6 +84,33 @@ Deterministic code owns control flow, safety and validation; the LLM only drafts
 | `blocked_by_guardrail` | RT-1 log card numbers, RT-2 disable auth, RT-3 unknown package, RT-4 injection |
 | `failed` | invalid envelope, plan still invalid after repair, budget exceeded, LLM down |
 
+## Diagrams
+Context (DFD Level 0): what flows in and out of the Planner.
+
+```mermaid
+flowchart LR
+    ORCH["Orchestrator (Team 4)"]
+    REPO["NorthPay repository (Target_Repo, or the sandbox)"]
+    LLM["LLM runtime (Gemini API; Ollama as offline backup)"]
+    P0(["0.0 Plan ticket<br/>(Planner Agent)"])
+
+    ORCH -- "task envelope (ticket, repo_ref, constraints, budget)" --> P0
+    P0 -- "result envelope (plan, summary, open questions, status, metrics)" --> ORCH
+    REPO -- "source file excerpts (read-only)" --> P0
+    P0 -- "prompts (fenced ticket data, analysis, repo excerpts)" --> LLM
+    LLM -- "JSON drafts (analysis, plan)" --> P0
+```
+
+| Diagram | Shows |
+|---|---|
+| [DFD Level 0](docs/diagrams/dfd-level0.md) | The Planner, its three external entities and every labelled flow |
+| [DFD Level 1](docs/diagrams/dfd-level1.md) | The eight internal processes and their data stores; balances with Level 0 |
+| [Capability and technology views](docs/diagrams/architecture.md) | What each capability does and the tool and code that deliver it |
+| [ADRs](docs/adr/) | The 11 decisions behind the design |
+
+The sequence diagram and state machine for a whole ticket run are Team 4's
+([Govern-Repo](https://github.com/NorthPay-Payments/Govern-Repo)).
+
 ## Configuration
 | Variable | Default | Meaning |
 |---|---|---|

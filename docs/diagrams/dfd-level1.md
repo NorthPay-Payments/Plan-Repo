@@ -8,8 +8,8 @@ D4 run artifacts, D5 team conventions. No flow connects a store to an entity or 
 ```mermaid
 flowchart TB
     ORCH["Orchestrator (Team 4)"]
-    REPO["NorthPay Sandbox repository"]
-    LLM["LLM runtime (Ollama)"]
+    REPO["NorthPay repository (Target_Repo, or the sandbox)"]
+    LLM["LLM runtime (Gemini API; Ollama as offline backup)"]
 
     P1(["1.0 Validate envelope"])
     P2(["2.0 Screen ticket"])
@@ -66,4 +66,4 @@ flowchart TB
 | 5.0 | `_Run._plan` (first attempt) + `prompts/plan.md` + `knowledge.retrieve` (D5) |
 | 6.0 | `validators.validate_plan` + `prompts/repair.md` |
 | 7.0 | `_Run._done`, `summary.py` |
-| 8.0 | `_Run._call` + `llm/` (`RecordReplayLLM`, `OllamaClient`), budget checks |
+| 8.0 | `_Run._call` + `llm/` (`RecordReplayLLM`, `GeminiClient`, `OllamaClient`), budget checks |

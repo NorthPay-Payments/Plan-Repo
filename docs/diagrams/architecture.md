@@ -9,7 +9,7 @@
 | C5 | Story decomposition with EARS criteria and estimates | LLM + `plan` prompt, `Plan` schema | `pipeline.py`, `plan_models.py` |
 | C6 | Plan validation (INVEST/EARS/structure) and repair loop | Rule-based validator, capped repair prompt | `validators.py` |
 | C7 | Risk and dependency identification | Fields in the `Plan` schema, prompted | `plan_models.py` |
-| C8 | LLM access with cost control | Ollama HTTP API (httpx), MockLLM, record/replay cache, token/time budgets | `llm/` |
+| C8 | LLM access with cost control | Gemini API (default, ADR 0011), Ollama HTTP API (offline backup), MockLLM, record/replay cache, token/time budgets | `llm/` |
 | C9 | Human-readable output for gate 1 | Markdown renderer | `summary.py` |
 | C10 | Quality evaluation | Rubric scorer + harness over golden/red-team tickets | `eval/` |
 | C12 | Domain conventions (long-term project knowledge) | Markdown rules file + keyword retrieval | `knowledge/` |
@@ -28,7 +28,7 @@ flowchart LR
     end
     subgraph TECH["Technology view"]
         T1[FastAPI + Pydantic v2] --- T2[Regex rules + Luhn + allow-list]
-        T3[Ollama qwen2.5:7b via httpx] --- T4[MockLLM + record/replay]
+        T3["Gemini 3.1 flash-lite API, Ollama qwen2.5:7b backup"] --- T4[MockLLM + record/replay]
         T5[pathlib read-only search] --- T6[Rule validator]
         T7[pytest + ruff + GitHub Actions]
     end
