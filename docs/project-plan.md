@@ -105,10 +105,12 @@ of Scrums; scope questions → client.
 ## 10. Tools and environments
 Repo layout: `src/`, `tests/`, `docs/`, `schemas/`, `fixtures/`, `eval/`. Branches: `main`
 protected; `feature/<story-id>-slug`; PR + 1 review. CI: GitHub Actions (lint, tests, eval on mock,
-gitleaks). Board: GitHub Projects (epic → story → task, status, owner). Model access: Ollama local.
-Sandbox: stand-in repo until the instructor's repo arrives.
+gitleaks). Board: GitHub Projects (epic → story → task, status, owner). Model access: Gemini 3.1 flash-lite (free API) by default since Nov 25; Ollama qwen2.5:7b local as the
+offline backup; a mock model for tests and CI (ADR 0011). Repo: the class app Target_Repo via
+`NORTHPAY_REPO_PATH`; the stand-in sandbox repo stays as the offline default.
 
 ## Change log
 | Date | Change |
 |---|---|
 | 2026-11-17 | Initial draft (generated with AI assistance; see AI_LOG.md) |
+| 2026-12-09 | §10: model access is Gemini by default with Ollama as backup (ADR 0011); repo is Target_Repo |
