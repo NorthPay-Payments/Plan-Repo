@@ -126,6 +126,8 @@ The sequence diagram and state machine for a whole ticket run are Team 4's
 | `PLANNER_LLM_RECORD` | `1` | record Ollama replies to the cache |
 | `PLANNER_LLM_CACHE` | `.llm_cache` | record/replay directory |
 | `NORTHPAY_REPO_PATH` | stand-in sandbox | repository the Planner may read |
+| `PLANNER_FIXTURES_DIR` | `fixtures/` in a checkout, else the copy in the installed package | folder with `mock_llm/` and `tickets/` |
+| `PLANNER_TICKETS_DIR` | `<fixtures>/tickets` | ticket files for the manager format (wins over `PLANNER_FIXTURES_DIR`) |
 | `PLANNER_TICKETS_DIR` | `fixtures/tickets` | ticket JSON files for manager tasks that send only a `ticket_id` |
 | `PLANNER_ARTIFACTS_DIR` | unset | service writes plan.json / summary.md here |
 

@@ -31,6 +31,7 @@ from planner.handoff import builder_tasks
 from planner.llm.base import LLMClient, LLMError
 from planner.plan_models import Plan, TicketAnalysis, requirement_ids
 from planner.repo_search import RepoAccessError, RepoSearch
+from planner.resources import sandbox_repo
 from planner.summary import blocked_markdown, clarification_markdown, plan_markdown
 from planner.vagueness import GENERIC_QUESTIONS, is_too_vague
 from planner.validators import (
@@ -44,7 +45,7 @@ from planner.validators import (
     validate_plan,
 )
 
-DEFAULT_REPO = Path(__file__).resolve().parents[2] / "sandbox" / "northpay-sandbox-api"
+DEFAULT_REPO = sandbox_repo()
 
 
 class BudgetExceeded(Exception):

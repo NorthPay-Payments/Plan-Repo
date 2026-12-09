@@ -10,23 +10,22 @@ becomes a "CODE: message" string.
 Where the ticket text comes from (the manager only promises `inputs.ticket_id`), first match:
   1. inputs.ticket        a full ticket object {ticket_id, title, description, source}
   2. inputs.title (+ inputs.description, inputs.source)
-  3. a file <ticket_id>.json in PLANNER_TICKETS_DIR (default: fixtures/tickets)
+  3. a file <ticket_id>.json in PLANNER_TICKETS_DIR (default: fixtures/tickets; see resources.py)
 """
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from planner import resources
 from planner.contract import CONTRACT_VERSION, ResultEnvelope, Status
 
 MANAGER_CONTRACT_VERSION = "1.0"
 _TICKET_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-_DEFAULT_TICKETS_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "tickets"
 _REPO_REF_KEYS = {"path", "url", "branch"}
 
 
@@ -80,7 +79,7 @@ def is_manager_task(body: Any) -> bool:
 
 
 def _tickets_dir() -> Path:
-    return Path(os.getenv("PLANNER_TICKETS_DIR") or _DEFAULT_TICKETS_DIR)
+    return resources.tickets_dir()
 
 
 def _load_ticket(ticket_id: str) -> dict:

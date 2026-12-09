@@ -5,9 +5,12 @@ import json
 from collections import defaultdict, deque
 from pathlib import Path
 
+from planner import resources
 from planner.llm.base import LLMError, LLMResponse
 
-DEFAULT_DIR = Path(__file__).resolve().parents[3] / "fixtures" / "mock_llm"
+# Marker for "use the default folder", resolved when the mock is built so that
+# PLANNER_FIXTURES_DIR set after import still counts. Pass None for no files at all.
+DEFAULT_DIR = Path("<planner default fixtures>")
 
 
 class MockLLM:
@@ -21,7 +24,8 @@ class MockLLM:
         self._queues: dict[str, deque] = defaultdict(deque)
         for tag, replies in (responses or {}).items():
             self._queues[tag].extend(replies)
-        self.fixtures_dir = fixtures_dir
+        self.fixtures_dir = (resources.fixtures_dir("mock_llm") if fixtures_dir == DEFAULT_DIR
+                             else fixtures_dir)
         self.calls: list[dict] = []
 
     def complete(self, system: str, user: str, *, json_schema: dict | None = None,
