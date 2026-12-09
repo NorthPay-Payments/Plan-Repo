@@ -29,9 +29,7 @@ full history on every push (22 commits as of Dec 8, no leaks found).
 **✍ Team to write:** Dennis Grigoryev and Michelle Ng have no `AI_LOG.md` entries yet; each adds
 their own Antigravity sessions so the log matches the "Used by" column above. Larger Gemini models were tried first: the 2.5 models are closed to new keys and the larger flash models returned 503 (AI_LOG #22).
 
-**✍ Team to write:** 
-We chose to use Gemini because it was a reliable tool that was easy to set up for everyone in the groups. The Gemini API was also free. Chandler originally tried using Ollama before we made the decisions with the groups and found that Gemini produced better results and passed the tests and scored higher than Ollama. With Gemini it was a far simpler setup compared to Ollama. Ollama also took longer than Gemini. Chandler used Claude Code, while the rest of the team used Antigravity for coding. 
-why these tools; what each teammate used; anything you tried and dropped.
+We chose Gemini because it was free, reliable and easy for everyone in the groups to set up. Chandler first used Ollama, before the decision was made with the other groups; Gemini scored higher, passed the tests, ran much faster and was far simpler to set up. Chandler used Claude Code, while the rest of the team used Antigravity for coding.
 
 ## 2. Workflow by stage (one worked example each)
 
@@ -47,10 +45,17 @@ why these tools; what each teammate used; anything you tried and dropped.
 
 Orchestration is Team 4's stage; not applicable to Team 1.
 
-**✍ Team to write:** for each stage, what working with the AI was actually like: where it saved
-time, where it slowed you down, what you would do differently.
-** Our Answer
-Document Saved alot of time in making testst for the project, in the planning stage it helped us create a initial plan we can do, and a stack we can use for it. It helped find free AI API's we can use for this project tho i did find it went straight into like deeper level programming skills and all that when a simple solution like gemini would do the job. If i were to do another group project i would previse that I need a solution that non software engineering people can use, and is simple to set up as opposed to having Ollama running from my computer. Also saying that it is a school project and that its not going to be used a company would also help with the simplicity. For this project as well having developed communicaiton with the other teams sooner would have also helped in the overall time spent on planning and all this because at the time it was build around things that didn't exist yet so it had to be reworked later once the other teams created their things. For the Design what saved time was the data-flow diagrams, the architecture views and the first five ADRs were drafted in the same evening. What slowed down was that since it created before other teams code, as we got to crunch time the diagrams were never updated/re-checked to see if it was still up to date so it drifted off what the code represented. Something We should do differently is have a ticket with a single story point to jsut re check the diagram against the sprint rather than at the end.  Build wise what saved us time was we built the whole pipeline plus 100 tests in one session. What slowed us significantly was using OLlama. Ollamma worked slow on my laptop so the full evlauations would take 20-30 mintues each. I would have to leave my laptop open at home and have remote cocntrol enabled on my phone and check on it every so often. There was also two AI-written bugs that cost me some time the fresh-seed fallback crash (D3). There was also the silent Gemini schema fallback (D5). D5 wated repair rounds for a while before it was noticed. Testing wise it saved the most time in that it created all the tests alongside each feature. It did write some slow tests and some that were no good and it would misreported the test count three times (D4). Now for evaluation what slowed us down was trying to have it imporve itself so it can reach a score of 4, this whole rabbithole we went through to get it to perform better which turned out to be measuring noise. The AI did help point that it was self graded and checked topics not logic. which led a grade of 4.41 become a 4.2. Next time i have to measure the noise before tuning anything. For integration what saved time was the asistatn was able to look at the other teams repos quikcly and come back with the necessary info or inisigthts it found. It found that the planner can't read app.py and that the builder had its own task format, and it fixed the CI secret scan that failed becuase of a licencse requirement. What slowed down was waiting for the contracts from other teams, and currently watiing on the budget issue to resolve that team 4 has created. Documentaton it saved alot of tiem with the README, results table. What slowed down was it would hallucinate about certain information that we would later discover was wrong. 
+**Planning.** AI saved a lot of time: it gave us an initial plan and a stack, and found free AI APIs we could use. But it went straight to a deeper engineering solution (running Ollama on my laptop) when something simple like Gemini would have done the job. Next time I would tell it up front that this is a school project, not something a company will run, and that non-software-engineers on the team need to be able to set it up. We also should have talked to the other teams sooner: our first version was built around contracts that didn't exist yet and had to be reworked once they did.
+
+**Design.** The DFDs, architecture views and first five ADRs were drafted in one evening. What slowed us down was that nobody re-checked the diagrams against the code during crunch time, so they drifted. Next time we would add a one-point ticket each sprint to re-check the diagrams, instead of doing it at the end.
+
+**Building and testing.** We built the whole pipeline plus 100 tests in one session, and tests kept being written alongside each feature. What slowed us down most was Ollama: it was slow on my laptop, so each full evaluation took 20–30 minutes, and I had to leave my laptop running at home and check on it from my phone. The AI also wrote some slow or useless tests, two bugs that cost time (D3, D5) and got the test count wrong three times (D4).
+
+**Evaluation.** The biggest time sink was trying to get the score to 4, which turned out to be chasing noise. The AI did point out that the score was self-graded and checked topics rather than logic, which dropped 4.41 to an honest 4.20. Next time I would measure the noise before tuning anything.
+
+**Integration.** The assistant could read the other teams' repos quickly and come back with what mattered: the Planner couldn't read `app.py`, and the Builder had its own task format. What slowed us down was waiting on other teams' contracts and on Team 4's budget fix.
+
+**Documentation.** It saved a lot of time on the README and results tables, but it sometimes stated things that turned out to be wrong, so every number had to be checked against its source.
 
 ## 3. Prompt gallery (before and after)
 
@@ -71,38 +76,35 @@ from the AI log; 0.6.0 → 0.8.0 is in git (`git diff 77a22f3 101f216 -- src/pla
 Prompts we sent the *assistant* are summarised in the log's "Prompt" column (e.g. #12 "Improve
 the planner so plan quality reaches 4", #23 "Can you fix the failure or is it a no go?").
 
-**✍ Team to write:** pick at least 6 (from the table or your own sessions) and explain what you learned about prompting from each, especially P2, which made things worse.
-
 **P1: The first plan.**
-*What we asked for:* It was the first time I asked for a model recommendation to run the project on, and to install it and try it.\
-*What happened:* It recommended Ollama, downloaded it and ran the first NP-101 plan. The plan came back as one big story. It also missed that money was stored as floats, which is a bug, and it wrote an error case in the wrong EARS form: WHERE instead of IF…THEN.\
-*What we learned:* The importance of detailed prompting, and of giving an example format and rules. An example beats describing what you want. We added guidance on splitting stories, and the example is on a different feature so the model can't just copy the answer.
+*What we asked for:* a model recommendation for running the project, and to install it and try it.\
+*What happened:* it set up Ollama and ran NP-101. The plan was one big story, missed the float-money bug, and wrote an error case as WHERE instead of IF…THEN.\
+*What we learned:* an example beats describing what you want. We added story-splitting rules and one worked example on a *different* feature, so the model can't copy the answer.
 
 **P2: The stricter ask-questions rule backfiring.**
-*What we asked for:* The planner is supposed to stop and ask questions when a ticket is too vague. When we ran the planner on the vague ticket AMB-1 ("Make refunds better"), it didn't.\
-*What happened:* The model asked the right questions but marked all of them as non-blocking with "assuming the issues are known", then made up a plan anyway. We made a stricter rule about when a question blocks a plan, and it backfired: clear tickets like NP-101 started getting sent back with questions, and only 1 of 4 golden tickets passed. We reverted the prompt and put the check in code instead (`vagueness.py`).\
-*What we learned:* More complexity isn't always the answer, asking Claude to help with the prompt is useful, and having everything laid out is important. Making the model stricter on vague tickets also makes it stricter on clear ones. If a rule has to hold every time, it belongs in code, not the prompt.
+*What we asked for:* the planner should stop and ask when a ticket is too vague, but on AMB-1 ("Make refunds better") it marked its questions non-blocking and made up a plan.\
+*What happened:* we made the blocking rule stricter, and clear tickets like NP-101 started getting sent back with questions. Only 1 of 4 golden tickets passed, so we reverted it and moved the check into code (`vagueness.py`).\
+*What we learned:* making the model stricter on vague tickets also makes it stricter on clear ones. If a rule has to hold every time, it belongs in code, not the prompt.
 
 **P3: The runaway list and the timeouts.**
-*What we asked for:* Scores at the time were about 3.7/5 and I wanted to get to at least a 4/5.\
-*What happened:* The assistant added numbered requirements, a `covers` field on each story naming which requirements it handles, and a rule that acceptance criteria be concrete. The issue was that on the next full evaluation, all four golden tickets hit the 600 s timeout.\
-*What we learned:* A shorter test run showed the cause: a `depends_on` list that never stopped ("S1.1.1" … "S1.1.140") had the model in a loop. The fix was `maxItems` on the lists in the schema and a 4,096-token cap on the reply. I learned that asking for more detail can push a small model into a loop. Every list needs a limit, and every call needs a token cap and a timeout.
+*What we asked for:* scores were about 3.7/5 and I wanted at least a 4.\
+*What happened:* the assistant added numbered requirements, a `covers` field and a concrete-criteria rule. On the next eval, all four golden tickets hit the 600 s timeout: a `depends_on` list ran on to "S1.1.140".\
+*What we learned:* asking for more detail can push a small model into a loop. Every list needs a limit and every call needs a token cap and a timeout. A short capped test run found the cause much faster than rerunning the full eval.
 
 **P4: Making `covers` required and moving it earlier.**
-*What we asked for:* We were still pushing for a 4, so this was the same goal, rerunning after P3.\
-*What happened:* `covers` is a field on each user story in the plan that lists which ticket requirements that story handles. Ollama enforced `maxItems` but ignored regex patterns, so made-up story ids still got through. Since `covers` was optional, the model mostly left it out, so the coverage check had nothing to check. We made `covers` required and put it before the acceptance criteria.\
-*What we learned:* If a field is optional, the model will skip it. Field order matters too: the model writes top to bottom, so the fields that decide what an item is for should come first. With `covers` first, the model decides what the story is for before writing its criteria. I also learned not to assume the model enforces every schema rule; check the important ones in code.
+*What we asked for:* the same push for a 4, rerunning after P3.\
+*What happened:* `covers` lists which requirements a story handles. While it was optional the model mostly left it out, so the coverage check had nothing to check. Ollama also ignored regex patterns, so made-up ids got through.\
+*What we learned:* if a field is optional, the model will skip it. Field order matters too: the model writes top to bottom, so putting `covers` first makes it decide what a story is for before writing criteria. Don't assume the model enforces every schema rule; check the important ones in code.
 
 **P5: Switching to Gemini.**
 *What we asked for:* "can you switch mine to gemini free api and then we can try it."\
-*What happened:* The Gemini client was built and the default became `gemini-3.1-flash-lite`. On the first evaluation it asked clarifying questions on 5 of 6 clear tickets, the opposite of the problem we had with Ollama in P2. The fix was changing the blocking rule so a question blocks the plan ONLY if the ticket doesn't say WHAT to build. After that, 6/6 golden tickets passed.\
-*What we learned:* Prompts don't carry over between models. The wording that was right for one model made another over-ask, so every model switch needs the full eval run again. A precise, testable rule worked better than a general one.
+*What happened:* on its first eval, Gemini asked clarifying questions on 5 of 6 clear tickets, the opposite of P2. We changed the rule to block ONLY if the ticket doesn't say WHAT to build, and 6 of 6 passed.\
+*What we learned:* prompts don't carry over between models, so every model switch needs the full eval again. A precise, testable rule works better than a general one.
 
 **P6: The same rule listed twice.**
-*What we asked for:* After P5, NP-101 still failed sometimes with goal G3 not covered by any story. We asked "okay can you fix the failure or is it a no go?"\
-*What happened:* The first fix was a repair step that tells the model which story probably covers G3, and a new prompt rule: don't repeat a goal as a constraint, because writing it twice created a second requirement that no story covered. Replaying the failure showed the repair hint never reached the model, since 2 of 3 attempts were spent on schema errors. Testing the schema directly found that Gemini had been returning 400 "too many states", and the client had quietly switched to plain JSON mode for every call. That is the silent schema fallback (D5). We fixed it by sending Gemini a simpler schema and only turning off schema mode for the schema it rejects. After that, 15/15 plans succeeded, usually on the first try.\
-*What we learned:* The prompt change was minor. Replaying the failure before trusting the fix is what found the actual issue. A quiet fallback is dangerous: everything looked fine while the main safety net was off.
-
+*What we asked for:* "okay can you fix the failure or is it a no go?" (NP-101 sometimes left goal G3 uncovered).\
+*What happened:* the model had restated a goal as a constraint, creating a second requirement no story covered, so we added "each rule appears once". Replaying the failure showed the real problem underneath: the silent schema fallback (D5, see §4).\
+*What we learned:* the prompt change was minor. Replaying the failure before trusting the fix is what found the actual issue.
 
 ## 4. Verification and defects
 
@@ -132,7 +134,9 @@ Defects introduced or missed by AI, and how we caught them.
 model run (commit 6e99e26); failed runs count as 0 instead of being dropped (#20); red-team tickets
 RT-1..4 must be blocked *before* the model is called (ADR 0004).
 
-An AI output we trusted least was D5, when the project was just starting to use the Gemini API after switching from Ollama. There were failures, and I knew the new model might behave differently, but there shouldn't have been so many repairs wasted on these things, and it needed further investigation. This is the one I was most suspicious about, and the one I found while working with the coding agent. What made it suspicious was the pattern, not one bad run. Gemini is a stronger model than the 7B one we ran on Ollama, but plans were still failing validation on missing fields and burning repair rounds. The fix we were working on at the time (P6, a repair hint for NP-101's uncovered goal G3) never seemed to land. When we replayed the failed run, 2 of the 3 attempts had been spent on schema errors, so the hint never even reached the model. Testing the schema against the Gemini API by hand showed the real problem: Gemini was rejecting our schema with HTTP 400 "too many states", and the client the assistant wrote quietly switched to plain JSON mode for every call after that. Nothing failed loudly, and our tests use the mock model, so nothing in CI ever touched the real Gemini path. The fix was to send Gemini a simpler version of the schema (Pydantic still checks the full limits in our code) and to only drop schema mode for the one schema Gemini rejects, not the whole client. After that, 15 of 15 plans succeeded, usually on the first attempt. The fallback still doesn't log when it fires, which is something we would add next. What I took from it: I trust AI-written error handling the least, because a fallback that hides a failure looks exactly like success. Now when results are worse than they should be, I replay the exact failed run and check what actually reached the model before trusting any fix, instead of tuning prompts on top of a broken layer. Focus on zeroing in on the error rather than jumping straight to a fix.
+An AI output we trusted least was D5, when the project was just starting to use the Gemini API after switching from Ollama. I knew the new model might behave differently, but there shouldn't have been so many repairs wasted, and that needed investigating. What made it suspicious was the pattern, not one bad run: Gemini is a stronger model than the 7B one we ran on Ollama, yet plans kept failing on missing fields, and the P6 fix never seemed to land. Replaying the failed run showed 2 of 3 attempts were spent on schema errors, so the hint never reached the model. Testing the schema by hand found Gemini rejecting it with HTTP 400, after which the assistant's client had quietly switched to plain JSON for every call. Nothing failed loudly, and our tests use the mock model, so CI never touched the real Gemini path. The fallback still doesn't log when it fires, which we would add next.
+
+What I took from it: I trust AI-written error handling the least, because a fallback that hides a failure looks exactly like success. Now when results are worse than they should be, I replay the exact failed run and check what actually reached the model before trusting any fix. Focus on zeroing in on the error rather than jumping straight to a fix.
 
 ## 5. Measured impact
 
@@ -150,26 +154,23 @@ All numbers are from `eval/results/*.json` or test runs; "estimate" marks anythi
 
 Overall, AI saved us a lot of time with programming; it must have saved at least one sprint's worth of 40-hour weeks. I would say about 80 hours, and tests are one of the big time consumers. Even with programming itself, as programmers we always run into simple errors that can take the rest of the day to solve. With AI, even when we had an error like the silent fallback issue, it was maybe 30 minutes max that I spent on it. That was probably 5 minutes of active work and 25 minutes of letting the tests run and Claude investigate while I worked on something else.
 
-How we estimated: we compared what the assistant did in a session with how long we think the
-same work would take us by hand, based on past class projects. These are estimates, not
-measurements.
+How we estimated (estimates, not measurements): what the assistant did in a session against how long we think the same work would take us by hand, based on past class projects.
 
 | Where | Estimate | How we got it |
 |---|---|---|
-| Building the pipeline | saved ~30–40 h | The whole first version (contract, guards, validators, repo search, LLM layer, pipeline, CLI) was built in one session on Nov 17. By hand we think that is about a week of work. |
-| Tests | saved ~15–20 h | 100 tests on day 1, 216 by Dec 7. At about 10 minutes per test by hand, the first 100 alone is roughly 15 hours. |
-| Debugging | saved ~10–15 h | Bugs like the silent Gemini fallback (D5) took about 30 minutes, mostly waiting on runs while the assistant investigated. Bugs like that would normally take us most of a day each. |
+| Building the pipeline | saved ~30–40 h | The whole first version was built in one session on Nov 17; by hand, about a week. |
+| Tests | saved ~15–20 h | 100 tests on day 1 at about 10 minutes each by hand is roughly 15 hours. |
+| Debugging | saved ~10–15 h | Bugs like D5 took about 30 minutes instead of most of a day. |
 | Docs, diagrams, ADRs | saved ~10 h | DFDs, architecture views and the first five ADRs were drafted in one evening. |
-| Chasing a score of 4 on Ollama | lost ~5–8 h | Repeated 20–30 minute eval runs tuning prompts, before the noise study showed most of the changes were within run-to-run noise. |
-| Checking the AI's claims | lost ~3–5 h | Re-checking things it stated without checking: test counts (D4), a pass it assumed (D2), the license advice, and diagrams that drifted from the code. |
-| Integration rework | lost ~3–5 h | The first version was built around contracts that didn't exist yet and had to be reworked once the other teams published theirs. |
+| Chasing a score of 4 on Ollama | lost ~5–8 h | Repeated 20–30 minute evals tuning prompts, mostly within noise. |
+| Checking the AI's claims | lost ~3–5 h | Test counts (D4), an assumed pass (D2), the license advice, drifted diagrams. |
+| Integration rework | lost ~3–5 h | Built around contracts that didn't exist yet, then reworked. |
 
 Total: roughly 65–85 hours saved and 11–18 hours lost, so about 50–70 hours saved overall. The
 hours saved line up with our first guess of about 80 hours, one sprint of 40-hour weeks. The biggest loss was not the AI being wrong, it was us tuning before measuring
 the noise.
 
-Note: the speed-up from Ollama (1.5–5 min per ticket) to Gemini (about 6 s) is about the product,
-not the tools we built it with, so it is not counted here.
+The Ollama → Gemini speed-up is a product change, not a tool one, so it is not counted here.
 
 ## 6. Lessons and guidelines for the next cohort
 
