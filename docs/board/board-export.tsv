@@ -1,0 +1,32 @@
+Title	URL	Assignees	Status	Linked pull requests	Sub-issues progress	Priority	Estimate	Size	Iteration
+S5.3 – Align with Team 4's frozen v1.0 contract	https://github.com/NorthPay-Payments/Plan-Repo/issues/26		Backlog				3		
+S5.4 – Swap the stand-in repo for the instructor repo	https://github.com/NorthPay-Payments/Plan-Repo/issues/27		Backlog				1		
+E2 – Plan generation	https://github.com/NorthPay-Payments/Plan-Repo/issues/9		In progress		2 / 3 (66%)		10		
+S2.1 – Generate plans with EARS criteria	https://github.com/NorthPay-Payments/Plan-Repo/issues/17		In progress				5		
+E5 – Contract and integration	https://github.com/NorthPay-Payments/Plan-Repo/issues/12		In progress		2 / 4 (50%)		10		
+Vision – Every ticket becomes a plan a reviewer can approve in five minutes	https://github.com/NorthPay-Payments/Plan-Repo/issues/39		In progress		4 / 6 (66%)				
+E1 – Ticket understanding	https://github.com/NorthPay-Payments/Plan-Repo/issues/8		Done		3 / 3 (100%)		13		
+S1.1 – List ticket goals and constraints	https://github.com/NorthPay-Payments/Plan-Repo/issues/14		Done				5		
+S1.2 – Ask questions about unclear tickets	https://github.com/NorthPay-Payments/Plan-Repo/issues/15		Done				3		
+S1.3 – Block unsafe tickets	https://github.com/NorthPay-Payments/Plan-Repo/issues/16		Done				5		
+S2.2 – Ground plans in the current code	https://github.com/NorthPay-Payments/Plan-Repo/issues/18		Done				3		
+S2.3 – Provide a Markdown summary	https://github.com/NorthPay-Payments/Plan-Repo/issues/19		Done				2		
+E3 – Plan validation	https://github.com/NorthPay-Payments/Plan-Repo/issues/10		Done		1 / 1 (100%)		5		
+S3.1 – Validate and repair generated plans	https://github.com/NorthPay-Payments/Plan-Repo/issues/20		Done				5		
+S4.1 – Provide story points with rationale	https://github.com/NorthPay-Payments/Plan-Repo/issues/21		Done				3		
+E4 – Estimation and risk	https://github.com/NorthPay-Payments/Plan-Repo/issues/11		Done		3 / 3 (100%)		7		
+S4.2 – Identify risks and mitigation.	https://github.com/NorthPay-Payments/Plan-Repo/issues/22		Done				2		
+S4.3 – Show dependencies between stories and tasks.	https://github.com/NorthPay-Payments/Plan-Repo/issues/23		Done				2		
+S5.1 – Provide the POST /tasks endpoint	https://github.com/NorthPay-Payments/Plan-Repo/issues/24		Done				3		
+S5.2 – Add contract tests	https://github.com/NorthPay-Payments/Plan-Repo/issues/25		Done				3		
+E6 – Evaluation	https://github.com/NorthPay-Payments/Plan-Repo/issues/13		Done		10 / 10 (100%)		32		
+S6.1 – Add a plan-quality rubric scorer	https://github.com/NorthPay-Payments/Plan-Repo/issues/28		Done				3		
+S6.2 – Evaluate plans using golden and red-team tickets	https://github.com/NorthPay-Payments/Plan-Repo/issues/29		Done				3		
+S6.3 – Record Ollama runs per sprint	https://github.com/NorthPay-Payments/Plan-Repo/issues/30		Done				2		
+S6.4 – Improve Ollama plan quality to at least 4.0	https://github.com/NorthPay-Payments/Plan-Repo/issues/31		Done				5		
+S6.5 – Check plan logic, not just topics	https://github.com/NorthPay-Payments/Plan-Repo/issues/32		Done				5		
+S6.6 – Freeze held-out ticket keys before evaluation runs	https://github.com/NorthPay-Payments/Plan-Repo/issues/33		Done				3		
+S6.7 – Measure run-to-run variation	https://github.com/NorthPay-Payments/Plan-Repo/issues/34		Done				3		
+S6.8 – Use at least five held-out tickets written by a teammate	https://github.com/NorthPay-Payments/Plan-Repo/issues/35		Done				3		
+S6.9 – Evaluate a stronger model	https://github.com/NorthPay-Payments/Plan-Repo/issues/36		Done				3		
+S6.10 – Add a fresh-seed fallback when plan validation fails	https://github.com/NorthPay-Payments/Plan-Repo/issues/37		Done				2		

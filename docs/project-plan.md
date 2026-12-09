@@ -29,7 +29,7 @@ long-term memory and the audit log (Team 4), real payment data.
 |---|---|
 | Product Owner | TODO |
 | Scrum Master (rotates each sprint) | TODO: S0 / S1 / S2 / S3 / S4 |
-| Tech Lead | TODO |
+| Tech Lead | Michelle Ng |
 | Quality Lead | TODO |
 | AI Practice Lead | TODO |
 
