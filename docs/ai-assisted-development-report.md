@@ -132,7 +132,7 @@ Defects introduced or missed by AI, and how we caught them.
 model run (commit 6e99e26); failed runs count as 0 instead of being dropped (#20); red-team tickets
 RT-1..4 must be blocked *before* the model is called (ADR 0004).
 
-**✍ Team to write:** which AI output you trusted least and why; a defect you found yourselves.
+An AI output we trusted least was D5, when the project was just starting to use the Gemini API after switching from Ollama. There were failures, and I knew the new model might behave differently, but there shouldn't have been so many repairs wasted on these things, and it needed further investigation. This is the one I was most suspicious about, and the one I found while working with the coding agent. What made it suspicious was the pattern, not one bad run. Gemini is a stronger model than the 7B one we ran on Ollama, but plans were still failing validation on missing fields and burning repair rounds. The fix we were working on at the time (P6, a repair hint for NP-101's uncovered goal G3) never seemed to land. When we replayed the failed run, 2 of the 3 attempts had been spent on schema errors, so the hint never even reached the model. Testing the schema against the Gemini API by hand showed the real problem: Gemini was rejecting our schema with HTTP 400 "too many states", and the client the assistant wrote quietly switched to plain JSON mode for every call after that. Nothing failed loudly, and our tests use the mock model, so nothing in CI ever touched the real Gemini path. The fix was to send Gemini a simpler version of the schema (Pydantic still checks the full limits in our code) and to only drop schema mode for the one schema Gemini rejects, not the whole client. After that, 15 of 15 plans succeeded, usually on the first attempt. The fallback still doesn't log when it fires, which is something we would add next. What I took from it: I trust AI-written error handling the least, because a fallback that hides a failure looks exactly like success. Now when results are worse than they should be, I replay the exact failed run and check what actually reached the model before trusting any fix, instead of tuning prompts on top of a broken layer. Focus on zeroing in on the error rather than jumping straight to a fix.
 
 ## 5. Measured impact
 
@@ -148,8 +148,28 @@ All numbers are from `eval/results/*.json` or test runs; "estimate" marks anythi
 | Guardrails | RT-1..4 blocked 4/4, 0 false alarms on good tickets | every eval run |
 | Run-to-run noise | a single ticket varies ±0.1–0.5; set averages ±0.7–1.1 | #20 (S6.7) |
 
-**✍ Team to write (estimates, label them):** time saved or lost by using AI, and how you
-estimated it (e.g. hours you think a task would have taken without it).
+Overall, AI saved us a lot of time with programming; it must have saved at least one sprint's worth of 40-hour weeks. I would say about 80 hours, and tests are one of the big time consumers. Even with programming itself, as programmers we always run into simple errors that can take the rest of the day to solve. With AI, even when we had an error like the silent fallback issue, it was maybe 30 minutes max that I spent on it. That was probably 5 minutes of active work and 25 minutes of letting the tests run and Claude investigate while I worked on something else.
+
+How we estimated: we compared what the assistant did in a session with how long we think the
+same work would take us by hand, based on past class projects. These are estimates, not
+measurements.
+
+| Where | Estimate | How we got it |
+|---|---|---|
+| Building the pipeline | saved ~30–40 h | The whole first version (contract, guards, validators, repo search, LLM layer, pipeline, CLI) was built in one session on Nov 17. By hand we think that is about a week of work. |
+| Tests | saved ~15–20 h | 100 tests on day 1, 216 by Dec 7. At about 10 minutes per test by hand, the first 100 alone is roughly 15 hours. |
+| Debugging | saved ~10–15 h | Bugs like the silent Gemini fallback (D5) took about 30 minutes, mostly waiting on runs while the assistant investigated. Bugs like that would normally take us most of a day each. |
+| Docs, diagrams, ADRs | saved ~10 h | DFDs, architecture views and the first five ADRs were drafted in one evening. |
+| Chasing a score of 4 on Ollama | lost ~5–8 h | Repeated 20–30 minute eval runs tuning prompts, before the noise study showed most of the changes were within run-to-run noise. |
+| Checking the AI's claims | lost ~3–5 h | Re-checking things it stated without checking: test counts (D4), a pass it assumed (D2), the license advice, and diagrams that drifted from the code. |
+| Integration rework | lost ~3–5 h | The first version was built around contracts that didn't exist yet and had to be reworked once the other teams published theirs. |
+
+Total: roughly 65–85 hours saved and 11–18 hours lost, so about 50–70 hours saved overall. The
+hours saved line up with our first guess of about 80 hours, one sprint of 40-hour weeks. The biggest loss was not the AI being wrong, it was us tuning before measuring
+the noise.
+
+Note: the speed-up from Ollama (1.5–5 min per ticket) to Gemini (about 6 s) is about the product,
+not the tools we built it with, so it is not counted here.
 
 ## 6. Lessons and guidelines for the next cohort
 
