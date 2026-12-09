@@ -19,7 +19,7 @@ Two layers of AI, kept separate as the brief asks:
 | Tool | Mode | Used by | Used for | Cost | Log entries |
 |---|---|---|---|---|---|
 | Claude Code (Claude Opus 5.5) | agent mode in the desktop app | Chandler Nauta | planning, building, tests, debugging, eval design, integration, docs | personal plan | #1–25, #28–29 |
-| Antigravity | agent mode, with a sub-agent code review | Xiaohong Yuan, Dennis Grigoryev, Michelle Ng | coding; held-out eval set (S6.8), guardrail tests, live eval | free | #26, #27 |
+| Antigravity | agent mode, with a sub-agent code review | Xiaohong Yuan, Dennis Grigoryev, Michelle Ng | coding; held-out eval set (S6.8), guardrail tests, live eval, docs | free | #26, #27, #30 |
 | Ollama qwen2.5:7b | local runtime model (product) | Planner | real plans Nov 17–19 | free, local (Apple M4) | #5–21 |
 | Gemini gemini-3.1-flash-lite | free API (product) | Planner | real plans from Nov 25 | free tier | #22–23, #27–28 |
 
@@ -30,6 +30,8 @@ full history on every push (22 commits as of Dec 8, no leaks found).
 their own Antigravity sessions so the log matches the "Used by" column above. Larger Gemini models were tried first: the 2.5 models are closed to new keys and the larger flash models returned 503 (AI_LOG #22).
 
 We chose Gemini because it was free, reliable and easy for everyone in the groups to set up. Chandler first used Ollama, before the decision was made with the other groups; Gemini scored higher, passed the tests, ran much faster and was far simpler to set up. Chandler used Claude Code, while the rest of the team used Antigravity for coding.
+
+**Antigravity usage (Xiaohong Yuan):** I used Antigravity in agent mode on the free tier for expanding the held-out evaluation set (`NP-107..109` in S6.8), adding guardrail test coverage, running the live 14-ticket Gemini evaluation, and drafting the sprint retrospectives (`#26`, `#27`, `#30`). Having an agentic workflow inside the editor made it straightforward to keep new tickets, frozen answer keys, mock fixtures, and tests aligned, and delegating a separate sub-agent code review pass caught edge cases before merging.
 
 ## 2. Workflow by stage (one worked example each)
 
@@ -137,6 +139,8 @@ RT-1..4 must be blocked *before* the model is called (ADR 0004).
 An AI output we trusted least was D5, when the project was just starting to use the Gemini API after switching from Ollama. I knew the new model might behave differently, but there shouldn't have been so many repairs wasted, and that needed investigating. What made it suspicious was the pattern, not one bad run: Gemini is a stronger model than the 7B one we ran on Ollama, yet plans kept failing on missing fields, and the P6 fix never seemed to land. Replaying the failed run showed 2 of 3 attempts were spent on schema errors, so the hint never reached the model. Testing the schema by hand found Gemini rejecting it with HTTP 400, after which the assistant's client had quietly switched to plain JSON for every call. Nothing failed loudly, and our tests use the mock model, so CI never touched the real Gemini path. The fallback still doesn't log when it fires, which we would add next.
 
 What I took from it: I trust AI-written error handling the least, because a fallback that hides a failure looks exactly like success. Now when results are worse than they should be, I replay the exact failed run and check what actually reached the model before trusting any fix. Focus on zeroing in on the error rather than jumping straight to a fix.
+
+**Sub-agent review and verification (Xiaohong Yuan):** On S6.8 (`D8`, `#26`), the main coding pass produced working held-out checks for `NP-107..109`, but running Antigravity's sub-agent code review caught two subtle regex bugs that passed the initial fixtures: an overly narrow ownership pattern on `NP-108` and a trailing `\b` on `unless` verbs that missed inflected forms. Even with agent assistance, running `ruff check`, `pytest`, and `eval.run_eval` directly after every edit—and treating the sub-agent review as a second pair of eyes—prevented silent test gaps from reaching `main`.
 
 ## 5. Measured impact
 
