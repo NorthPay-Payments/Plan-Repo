@@ -95,7 +95,7 @@ flowchart LR
     P0(["0.0 Plan ticket<br/>(Planner Agent)"])
 
     ORCH -- "task envelope (ticket, repo_ref, constraints, budget)" --> P0
-    P0 -- "result envelope (plan, summary, open questions, status, metrics)" --> ORCH
+    P0 -- "result envelope (plan, builder_tasks, summary, open questions, status, metrics)" --> ORCH
     REPO -- "source file excerpts (read-only)" --> P0
     P0 -- "prompts (fenced ticket data, analysis, repo excerpts)" --> LLM
     LLM -- "JSON drafts (analysis, plan)" --> P0

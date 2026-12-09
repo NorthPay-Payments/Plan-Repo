@@ -35,19 +35,22 @@ flowchart TB
     D2 -- "templates" --> P3
     D2 -- "templates" --> P5
     D5 -- "matching convention sections" --> P5
+    D5 -- "executable convention checks" --> P6
+    D1 -- "approved packages" --> P5
     D2 -- "templates" --> P6
     P3 -- "analysis prompt" --> P8
     P8 -- "analysis JSON" --> P3
-    P3 -- "blocking questions" --> P7
+    P3 -- "blocking questions (model or vagueness backstop)" --> P7
     P3 -- "ticket analysis" --> P4
     REPO -- "source file excerpts" --> P4
-    P4 -- "analysis + repo excerpts" --> P5
+    P4 -- "analysis + code outline + repo excerpts" --> P5
+    P4 -- "repo file list" --> P6
     P5 -- "plan prompt" --> P8
     P8 -- "plan JSON" --> P5
     P5 -- "draft plan" --> P6
-    P6 -- "repair prompt" --> P8
+    P6 -- "repair prompt, then one fresh-seed retry" --> P8
     P8 -- "repaired plan JSON" --> P6
-    P6 -- "valid plan + warnings, or failure" --> P7
+    P6 -- "valid plan + warnings (incl. UNRESOLVED paths/conventions), or failure" --> P7
     P8 -- "prompts" --> LLM
     LLM -- "JSON drafts" --> P8
     P8 -- "recorded replies" --> D3
@@ -61,9 +64,9 @@ flowchart TB
 |---|---|
 | 1.0 | `pipeline.Planner.run` (Pydantic `TaskEnvelope`) |
 | 2.0 | `guards.check_ticket`, `guards.redact_pans` |
-| 3.0 | `_Run._understand` + `prompts/understand.md` |
-| 4.0 | `repo_search.RepoSearch.context_block` |
+| 3.0 | `_Run._understand` + `prompts/understand.md`; vagueness backstop `vagueness.is_too_vague` (ADR 0006) |
+| 4.0 | `repo_search.RepoSearch.context_block` (search hits + code outline), `RepoSearch.files` (file list for the path check) |
 | 5.0 | `_Run._plan` (first attempt) + `prompts/plan.md` + `knowledge.retrieve` (D5) |
-| 6.0 | `validators.validate_plan` + `prompts/repair.md` |
-| 7.0 | `_Run._done`, `summary.py` |
+| 6.0 | `validators.validate_plan`, `check_conventions` (D5), `check_paths` (file list from 4.0) + `prompts/repair.md`; `_Run._plan_with_fallback` (one fresh-seed retry, ADR 0010) |
+| 7.0 | `_Run._done`, `summary.py`, `handoff.builder_tasks` (tasks in the Builder's `task_spec` shape, build order) |
 | 8.0 | `_Run._call` + `llm/` (`RecordReplayLLM`, `GeminiClient`, `OllamaClient`), budget checks |
