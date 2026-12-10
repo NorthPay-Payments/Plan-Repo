@@ -41,7 +41,7 @@ across all five sprints, not a measured per-sprint figure.
 
 ## 4. Burn-up chart from GitHub Insights
 
-(burnup-insights.png) 
+![...](burnup-insights.png) 
 (data: `burnup-chart-data.csv`)
 
 GitHub calls this a burn-up chart. It counts issues, not points, and counts issue open/closed
