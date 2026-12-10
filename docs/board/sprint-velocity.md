@@ -44,10 +44,7 @@ across all five sprints, not a measured per-sprint figure.
 ![...](burnup-insights.png) 
 (data: `burnup-chart-data.csv`)
 
-GitHub calls this a burn-up chart. It counts issues, not points, and counts issue open/closed
-state, not the board's Status column, so its totals (8 open, 23 completed) differ from the board
-(25 Done, 6 not done). Every issue was added on Dec 9, so earlier days show zero. It does not
-show how work progressed during the sprints and should not be read that way.
+This GitHub Insights burn-up chart tracks issue counts (open vs. closed) rather than story points or the board's Status column, which is why its totals (8 open, 23 completed) differ from the board (25 Done, 6 not done). Because all issues were created on Dec 9, earlier dates are zero—so it reflects when the board was populated, not sprint-by-sprint progress.
 
 ## 5. What we would do differently
 
