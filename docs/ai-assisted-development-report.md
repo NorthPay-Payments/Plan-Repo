@@ -19,19 +19,21 @@ Two layers of AI, kept separate as the brief asks:
 | Tool | Mode | Used by | Used for | Cost | Log entries |
 |---|---|---|---|---|---|
 | Claude Code (Claude Opus 5.5) | agent mode in the desktop app | Chandler Nauta | planning, building, tests, debugging, eval design, integration, docs | personal plan | #1–25, #28–29 |
-| Antigravity | agent mode, with a sub-agent code review | Xiaohong Yuan, Dennis Grigoryev, Michelle Ng | coding; held-out eval set (S6.8), guardrail tests, live eval, docs | free | #26, #27, #30 |
+| Antigravity | agent mode, with a sub-agent code review | Xiaohong Yuan, Dennis Grigoryev, Michelle Ng | coding; held-out eval set (S6.8), guardrail tests, live eval, docs | free | #26–27, #30–32 |
 | Ollama qwen2.5:7b | local runtime model (product) | Planner | real plans Nov 17–19 | free, local (Apple M4) | #5–21 |
 | Gemini gemini-3.1-flash-lite | free API (product) | Planner | real plans from Nov 25 | free tier | #22–23, #27–28 |
 
 **Setup notes (facts):** the Gemini key lives only in a git-ignored `.env`; CI runs the gitleaks CLI on the
 full history on every push (22 commits as of Dec 8, no leaks found).
 
-**✍ Team to write:** Dennis Grigoryev and Michelle Ng have no `AI_LOG.md` entries yet; each adds
+**✍ Team to write:** Dennis Grigoryev has no `AI_LOG.md` entries yet; each adds
 their own Antigravity sessions so the log matches the "Used by" column above. Larger Gemini models were tried first: the 2.5 models are closed to new keys and the larger flash models returned 503 (AI_LOG #22).
 
 We chose Gemini because it was free, reliable and easy for everyone in the groups to set up. Chandler first used Ollama, before the decision was made with the other groups; Gemini scored higher, passed the tests, ran much faster and was far simpler to set up. Chandler used Claude Code, while the rest of the team used Antigravity for coding.
 
 **Antigravity usage (Xiaohong Yuan):** I used Antigravity in agent mode on the free tier for expanding the held-out evaluation set (`NP-107..109` in S6.8), adding guardrail test coverage, running the live 14-ticket Gemini evaluation, and drafting the sprint retrospectives (`#26`, `#27`, `#30`). Having an agentic workflow inside the editor made it straightforward to keep new tickets, frozen answer keys, mock fixtures, and tests aligned, and delegating a separate sub-agent code review pass caught edge cases before merging.
+
+**Antigravity usage (Michelle Ng):** I used Antigravity on the free tier to set up and export the GitHub Project board from docs/backlog.md, create the hierarchy and sprint velocity docs, redraw the burn-up chart, and clean up my AI_LOG.md entries (#31, #32). It saved time by drafting the epic and story text, giving step-by-step setup instructions, and organizing the docs. I still had to build the board myself, check the exports against docs/backlog.md, catch two mistakes (the wrong point total and S5.3's status), mark untracked sprint data as "not recorded", and note that the board was built retrospectively on Dec 9.
 
 ## 2. Workflow by stage (one worked example each)
 
@@ -177,9 +179,10 @@ the noise.
 The Ollama → Gemini speed-up is a product change, not a tool one, so it is not counted here.
 
 ## 6. Lessons and guidelines for the next cohort
+**Check, don't infer.** Always run the command or replay the failed run and read the output yourself before committing it. The assistant reported NP-103 as passing based on run time alone (D2) and gave the wrong pytest count three times (168, 170, 171 instead of 167) (D4).
 
-**✍ Team to write.** Questions the evidence above raises, to help you start:
-- D2 and D4: the assistant stated results it had not checked. What rule did you adopt?
-- D7: a high rubric score hid a real problem. How should next year's teams test their own metrics?
-- P2 and the vagueness check: when should a rule live in code instead of a prompt?
-- #19–20: prompt tuning was mostly measuring noise. When should a team stop tuning?
+**Test your metric before you trust it.** A high rubric score didn't guarantee useful plans: ours gave 4.71/5 to plans that named files the real app doesn't have (D7, #28). Freeze held-out answer keys before running any model, spot-check real outputs, and add code checks for hard facts such as valid file paths.
+
+**Put rules that must always hold in code, not the prompt.** When we made the prompt stricter so the model would ask questions on vague tickets (P2), clear tickets were sent back with questions too and only 1 of 4 golden tickets passed. Use code or schema validation for anything that must hold every time, such as safety guardrails, vagueness checks, list limits and required fields, and use prompts for structure and worked examples.
+
+**Measure the noise before you tune.** We lost an estimated 5–8 hours tuning prompts on Ollama because we hadn't measured run-to-run noise first (#19–20). Stop tuning when score changes are smaller than the run-to-run noise across seeds (up to ±0.5 for one ticket or ±0.7–1.1 for a set average in our runs), and switch models or fix the pipeline instead.
