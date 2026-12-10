@@ -1,6 +1,6 @@
 # Team 1 Project Plan: Planner Agent
 
-> Living document. Record revisions in the change log at the bottom. Fill in the `TODO` names.
+> Living document. Record revisions in the change log at the bottom.
 
 ## 1. Vision and scope
 **Vision:** every NorthPay ticket becomes a plan a reviewer can approve in five minutes, with
@@ -114,3 +114,4 @@ offline backup; a mock model for tests and CI (ADR 0011). Repo: the class app Ta
 |---|---|
 | 2026-11-17 | Initial draft (generated with AI assistance; see AI_LOG.md) |
 | 2026-12-09 | §10: model access is Gemini by default with Ollama as backup (ADR 0011); repo is Target_Repo |
+| 2026-12-10 | Removed the old "fill in the TODO names" note; roles in §2 are filled in |

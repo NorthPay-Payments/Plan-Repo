@@ -20,7 +20,7 @@ NorthPay is a **simulated** payments company. All data is synthetic.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 216 tests, offline, mock LLM
+pytest                                   # 221 tests, offline, mock LLM
 python -m eval.run_eval                  # metrics table over golden + red-team tickets
 planner ticket fixtures/tickets/NP-101.json        # plan one ticket (mock LLM)
 ```
