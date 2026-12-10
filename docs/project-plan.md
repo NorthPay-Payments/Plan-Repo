@@ -27,11 +27,11 @@ long-term memory and the audit log (Team 4), real payment data.
 
 | Role | Person |
 |---|---|
-| Product Owner | TODO |
-| Scrum Master (rotates each sprint) | TODO: S0 / S1 / S2 / S3 / S4 |
+| Product Owner | Dennis Grigoryev | 
+| Scrum Master (rotates each sprint) | Chandler Nauta | 
 | Tech Lead | Michelle Ng |
-| Quality Lead | TODO |
-| AI Practice Lead | TODO |
+| Quality Lead | Xiaohong Yuan |
+| AI Practice Lead | Chandler Nauta |
 
 **Neighbours:** Team 4 (calls us, owns contract and gate 1), Team 2 (consumes approved tasks),
 Team 3 (consumes acceptance criteria). Client: instructor.
@@ -98,7 +98,7 @@ schema drift); pipeline (golden, red-team, repair, budget, using MockLLM); servi
 
 ## 9. Communication and ceremonies
 Sprint planning (start of sprint), async daily check-in in team channel, Scrum of Scrums weekly
-(15 min, rep: TODO), sprint review with cross-team demo, retrospective (start/stop/continue).
+(15 min, rep: Chandler Nauta, Dennis Grigoryev), sprint review with cross-team demo, retrospective (start/stop/continue).
 Decisions: ADRs in `docs/adr/`. Blockers: raise in channel same day; unresolved after 24 h → Scrum
 of Scrums; scope questions → client.
 

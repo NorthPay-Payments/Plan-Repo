@@ -19,7 +19,7 @@ Two layers of AI, kept separate as the brief asks:
 | Tool | Mode | Used by | Used for | Cost | Log entries |
 |---|---|---|---|---|---|
 | Claude Code (Claude Opus 5.5) | agent mode in the desktop app | Chandler Nauta | planning, building, tests, debugging, eval design, integration, docs | personal plan | #1–25, #28–29 |
-| Antigravity | agent mode, with a sub-agent code review | Xiaohong Yuan, Dennis Grigoryev, Michelle Ng | coding; held-out eval set (S6.8), guardrail tests, live eval, docs | free | #26–27, #30–32 |
+| Antigravity | agent mode, with a sub-agent code review | Xiaohong Yuan, Dennis Grigoryev, Michelle Ng | coding; held-out eval set (S6.8), guardrail tests, live eval, docs | free | #26–27, #30–33 |
 | Ollama qwen2.5:7b | local runtime model (product) | Planner | real plans Nov 17–19 | free, local (Apple M4) | #5–21 |
 | Gemini gemini-3.1-flash-lite | free API (product) | Planner | real plans from Nov 25 | free tier | #22–23, #27–28 |
 
