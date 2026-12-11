@@ -23,7 +23,7 @@ long-term memory and the audit log (Team 4), real payment data.
 | Contract tests pass from a fresh clone | 100 % |
 
 ## 2. Stakeholders and roles
-**Team 1 members:** Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan, Mauz Fnu.
+**Team 1 members:** Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan, Muaz Fnu.
 
 | Role | Person |
 |---|---|
@@ -31,7 +31,7 @@ long-term memory and the audit log (Team 4), real payment data.
 | Scrum Master (rotates) + Tech Lead | Chandler Nauta | 
 | Tech Lead | Michelle Ng |
 | Quality Lead | Xiaohong Yuan |
-| AI Practice Lead | Mauz Fnu |
+| AI Practice Lead | Muaz Fnu |
 
 **Neighbours:** Team 4 (calls us, owns contract and gate 1), Team 2 (consumes approved tasks),
 Team 3 (consumes acceptance criteria). Client: instructor.
