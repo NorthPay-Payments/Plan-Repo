@@ -28,7 +28,7 @@ long-term memory and the audit log (Team 4), real payment data.
 | Role | Person |
 |---|---|
 | Product Owner | Dennis Grigoryev | 
-| Tech Lead | Chandler Nauta | 
+| Scrum Master (rotates) + Tech Lead | Chandler Nauta | 
 | Tech Lead | Michelle Ng |
 | Quality Lead | Xiaohong Yuan |
 | AI Practice Lead | Mauz Fnu |
