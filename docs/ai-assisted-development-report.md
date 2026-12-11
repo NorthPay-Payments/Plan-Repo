@@ -26,14 +26,16 @@ Two layers of AI, kept separate as the brief asks:
 **Setup notes (facts):** the Gemini key lives only in a git-ignored `.env`; CI runs the gitleaks CLI on the
 full history on every push (22 commits as of Dec 8, no leaks found).
 
-**✍ Team to write:** Dennis Grigoryev has no `AI_LOG.md` entries yet; each adds
+
 their own Antigravity sessions so the log matches the "Used by" column above. Larger Gemini models were tried first: the 2.5 models are closed to new keys and the larger flash models returned 503 (AI_LOG #22).
 
 We chose Gemini because it was free, reliable and easy for everyone in the groups to set up. Chandler first used Ollama, before the decision was made with the other groups; Gemini scored higher, passed the tests, ran much faster and was far simpler to set up. Chandler used Claude Code, while the rest of the team used Antigravity for coding.
 
 **Antigravity usage (Xiaohong Yuan):** I used Antigravity in agent mode on the free tier for expanding the held-out evaluation set (`NP-107..109` in S6.8), adding guardrail test coverage, running the live 14-ticket Gemini evaluation, and drafting the sprint retrospectives (`#26`, `#27`, `#30`). Having an agentic workflow inside the editor made it straightforward to keep new tickets, frozen answer keys, mock fixtures, and tests aligned, and delegating a separate sub-agent code review pass caught edge cases before merging.
 
-**Antigravity usage (Michelle Ng):** I used Antigravity on the free tier to set up and export the GitHub Project board from docs/backlog.md, create the hierarchy and sprint velocity docs, redraw the burn-up chart, and clean up my AI_LOG.md entries (#31, #32). It saved time by drafting the epic and story text, giving step-by-step setup instructions, and organizing the docs. I still had to build the board myself, check the exports against docs/backlog.md, catch two mistakes (the wrong point total and S5.3's status), mark untracked sprint data as "not recorded", and note that the board was built retrospectively on Dec 9.
+**Antigravity usage (Michelle Ng):** I used Antigravity on the free tier to set up and export the GitHub Project board from docs/backlog.md, create the hierarchy and sprint velocity docs, redraw the burn-up chart, and clean up my `AI_LOG.md` entries (`#31`, `#32`). It saved time by drafting the epic and story text, giving step-by-step setup instructions, and organizing the docs. I still had to build the board myself, check the exports against docs/backlog.md, catch two mistakes (the wrong point total and S5.3's status), mark untracked sprint data as "not recorded", and note that the board was built retrospectively on Dec 9.
+
+**Antigravity usage (Dennis Grigoryev):** I used Antigravity on the free tier to help summarize and provide more clarity on the technical details when working with Chandler and Xiaohong to help the other teams understand and digest more clearly the work we had done. Working on the `demo-script.md` & `resume-pack.md`, I used the agent to help outline the demonstrations' overall flow to make the presentation more digestible. `Contract-v0.1.md` was also added to antigravity to help explain and simplify the updates made for the other teams and to compare schemas. While the AI helped to save time (see `AI_LOG.md` entries `#34` & `#35`), any output still had to be manually verified as I would be helping to connect the information to the other groups through the meetings and verbal communications. The pacing suggested did not also work as well as thought to be intended and was used more as talking points, rather than as a strict rubric.  
 
 ## 2. Workflow by stage (one worked example each)
 
