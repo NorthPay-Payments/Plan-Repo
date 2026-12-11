@@ -147,7 +147,7 @@ All numbers are from `eval/results/*.json` or test runs; "estimate" marks anythi
 
 | Measure | Value | Source |
 |---|---|---|
-| Tests | 100 (day 1) → 216 (rerun Dec 8), CI green with lint and secret scan | `pytest`, CI |
+| Tests | 100 (day 1) → 221 (rerun Dec 11), CI green with lint and secret scan | `pytest`, CI |
 | Plan quality, held-out, Ollama → Gemini | 3.46 ± 0.97 → 4.41 ± 0.14 (5 tickets × 3 seeds) | `noise-study-*.json` |
 | Plans that succeeded | Ollama 12/15 → 14/15 with the fallback; Gemini 15/15 | #21, #23 |
 | Time per ticket | Ollama 1.5–5 min → Gemini median about 6 s | README |
