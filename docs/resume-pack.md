@@ -46,3 +46,4 @@ Sources: `eval/results/gemini-target-repo-prompts-0.8.0.json` (14/14, quality 4.
 | Dennis Grigoryev | Product Owner, Collaboration and communication with other teams, and edited/wrote with AI the presentation and demo scripts. |
 | Michelle Ng | Set up the GitHub Project board (vision, epics, stories), exported it, and wrote the sprint velocity notes in docs/board/ |
 | Xiaohong Yuan | Held-out tickets NP-107..109 (S6.8), guardrail test coverage, Gemini held-out eval |
+| Mauz Fnu| AI Practice Lead |
