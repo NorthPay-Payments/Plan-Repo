@@ -1,10 +1,5 @@
 # AI-Assisted Development Report: Team 1 (Planner)
 
-> **Status: evidence filled in, reflections still to write.** Every fact below comes from
-> `AI_LOG.md`, the git history, `eval/results/` or the README, and names its source. The parts
-> marked **✍ Team to write** must be the team's own words (brief §9: about 5–7 pages; an AI may
-> help organise, never write, your reflections). Delete this note when done.
->
 > Team 1: Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan.
 
 Two layers of AI, kept separate as the brief asks:
