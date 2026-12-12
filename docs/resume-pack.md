@@ -38,7 +38,7 @@ Sources: `eval/results/gemini-target-repo-prompts-0.8.0.json` (14/14, quality 4.
   scored them well anyway; a path check fixed it (AI report D7).
 - Why a high score is not proof: run-to-run noise (S6.7).
 
-## Who owned what (✍ team to fill in)
+## Who owned what
 
 | Person | Owned |
 |---|---|

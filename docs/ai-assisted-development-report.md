@@ -1,6 +1,6 @@
 # AI-Assisted Development Report: Team 1 (Planner)
 
-> Team 1: Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan, Mauz Fnu.
+> Team 1: Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan, Muaz Fnu.
 
 Two layers of AI, kept separate as the brief asks:
 
