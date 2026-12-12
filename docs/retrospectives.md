@@ -1,4 +1,4 @@
-# Team 1 Sprint Retrospectives (S0–S4)
+# Team 1 Sprint Retrospectives (S0–S5)
 
 > **Note on process:** Team 1 did not hold formal synchronous retrospective meetings at the end of
 > Sprints 0–3; most coordination and course-correction happened asynchronously and in working
@@ -65,3 +65,48 @@
 - **Stop:** Treating a high automated rubric score (`4.71/5`) as proof that plans are grounded without checking concrete details like file paths.
 - **Continue:** Using independent held-out tickets (`NP-107..109`), sub-agent and peer code reviews (which caught narrow regex and `\b` edge cases in `D8`, `AI_LOG #26`), and keeping API keys strictly in git-ignored `.env`.
 - **Action (handoff / next cohort):** Finish the remaining final-milestone items (AI report §6, board export + burndown, demo video, presentation rehearsal) and carry forward **"check, don't infer"** and **"test your own metrics"** into future projects.
+
+---
+
+## Sprint 5 — Wrap-up and integration (Weeks 14–15, final retrospective)
+
+- **Previous action check:** **Happened.** The AI report, board export and burn-up, demo video
+  (recorded Dec 11), resume pack and presentation were all finished, and we presented on Dec 11.
+  We also went past the handoff action: on Dec 11 we ran all four teams' agents together on live
+  Gemini and fixed the Planner side (prompts `0.9.0`, ADR 0012, `AI_LOG #44`).
+- **Format:** Written by Chandler (Scrum Master) after the final presentation, as his own
+  reflection on the last sprint; not a team meeting.
+- **Start:**
+  - Run the whole chain end to end early, not on the last day. Every one of our plans passed our
+    own rubric, but the first time the Tester actually used them, none of the three golden tickets
+    reached `done` without a reviewer's notes: criteria like "use a lock" or "keys expire after 24
+    hours" can't be checked by sending one HTTP request. One real run told us more than a week of
+    scores.
+  - Agree with the other teams on what "testable" means in practice (one request at a time, what
+    the response shows) at the start, and write it into the shared contract.
+- **Stop:** Assuming "it works on our side" means it works in the system. Our Planner, Team 2's
+  Builder and Team 3's Tester each passed their own tests, and together they still stopped on
+  things nobody had owned: Linux-only sandboxes, token budgets, a coverage bar, one task getting
+  another task's criteria.
+- **Continue:** Measuring before claiming (live eval after every prompt change, 14/14 at
+  `4.52` / held-out `4.56`), saying what didn't work as plainly as what did, and keeping guardrails
+  that stop for a human (the Builder's auth check on NP-103 was right to stop).
+- **Action (next cohort):** Build one thin ticket all the way through every agent in week one,
+  then improve each agent against that, instead of polishing each agent alone.
+
+### Scrum Master's take (Chandler)
+
+Honestly, the best part of this project was also the most humbling. For weeks we were chasing a
+quality score, and we got it high: 14 of 14 tickets, around 4.6 out of 5, red team 4 for 4. Then on
+the last day I pulled down all four teams' repos and ran the real thing, and the plans that scored
+great still got stuck the second another agent had to use them. Turns out "testable" to a rubric
+and "testable" to a Tester that sends one HTTP request at a time are not the same thing. Once we
+fixed that at the source, NP-101 went from ticket text to tested, committed code with a PR write-up
+and nobody typing code, and NP-102 got there too.
+
+If I did it again as Scrum Master, I'd push for the end-to-end run in Sprint 1, even if every piece
+was a stub. Most of our late surprises were integration surprises, not Planner bugs. I'd also keep
+the AI log and the board updated as we go instead of catching up at the end; that bunched up on us
+twice. What I'm proud of is that we never faked a number: when something didn't work, it went in
+the README and the AI log as it was. That's the habit I'm taking with me: check, don't assume, and
+test your own metrics before you trust them.
