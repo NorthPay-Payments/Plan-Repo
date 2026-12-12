@@ -67,6 +67,6 @@ flowchart TB
 | 3.0 | `_Run._understand` + `prompts/understand.md`; vagueness backstop `vagueness.is_too_vague` (ADR 0006) |
 | 4.0 | `repo_search.RepoSearch.context_block` (search hits + code outline), `RepoSearch.files` (file list for the path check) |
 | 5.0 | `_Run._plan` (first attempt) + `prompts/plan.md` + `knowledge.retrieve` (D5) |
-| 6.0 | `validators.validate_plan`, `check_conventions` (D5), `check_paths` (file list from 4.0) + `prompts/repair.md`; `_Run._plan_with_fallback` (one fresh-seed retry, ADR 0010) |
+| 6.0 | `validators.validate_plan`, `check_conventions` (D5), `check_paths` (file list from 4.0), `check_http_testable` (ADR 0012) + `prompts/repair.md`; `merge_tasks_per_story` (one build step per story); `_Run._plan_with_fallback` (one fresh-seed retry, ADR 0010) |
 | 7.0 | `_Run._done`, `summary.py`, `handoff.builder_tasks` (tasks in the Builder's `task_spec` shape, build order) |
 | 8.0 | `_Run._call` + `llm/` (`RecordReplayLLM`, `GeminiClient`, `OllamaClient`), budget checks |

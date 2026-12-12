@@ -17,7 +17,7 @@ NorthPay is a **simulated** payments company. All data is synthetic.
 > [Govern-Repo](https://github.com/NorthPay-Payments/Govern-Repo)) calls `planner run` with our native
 > v0.1 envelope through its own adapter (`adapters/planner.py`) and builds `outputs.builder_tasks`
 > in order. Give the Planner at least **30,000 tokens and 300 s**; a real Gemini run uses about
-> 3,700–6,800 tokens, and waiting out Gemini's overload retries has taken up to 322 s. The older manager "1.0" format below is still accepted but Team 4 does not use it.
+> 4,300–10,800 tokens (prompts 0.9.0), and waiting out Gemini's overload retries has taken up to 322 s. The older manager "1.0" format below is still accepted but Team 4 does not use it.
 
 ## Quick start
 ```bash
@@ -191,7 +191,7 @@ endpoint returns). **0.9.0** fixes this at the source:
 - `merge_tasks_per_story`: one build step per story, because Team 4 hands each task its story's
   whole acceptance list (a first task was tested on things only the second built; second tasks
   often had empty diffs).
-- Conventions: audit entries are read via `GET /audit-log`; never change the status code an
+- Conventions ([ADR 0012](docs/adr/0012-http-testable-criteria-one-task-per-story.md)): audit entries are read via `GET /audit-log`; never change the status code an
   existing endpoint returns (one plan broke an existing `400` test); each task writes its own
   new test file.
 

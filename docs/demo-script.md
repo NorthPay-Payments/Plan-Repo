@@ -24,3 +24,7 @@ For the portfolio video (brief: "3-minute demo video or GIF"). Every command bel
 
 The numbers in the last scene come from `eval/results/gemini-target-repo-prompts-0.8.0.json` and
 the README. If you rerun the eval before recording, use your new numbers.
+
+The video was recorded with prompts 0.8.0 (221 tests, quality 4.58). After the four-agent
+end-to-end run the Planner moved to prompts 0.9.0: 244 tests, 14/14, quality 4.52 / held-out
+4.56 (README "Current results", ADR 0012).

@@ -115,3 +115,4 @@ offline backup; a mock model for tests and CI (ADR 0011). Repo: the class app Ta
 | 2026-11-17 | Initial draft (generated with AI assistance; see AI_LOG.md) |
 | 2026-12-09 | §10: model access is Gemini by default with Ollama as backup (ADR 0011); repo is Target_Repo |
 | 2026-12-10 | Removed the old "fill in the TODO names" note; roles in §2 are filled in |
+| 2026-12-11 | Four-agent end-to-end run; prompts 0.9.0 with HTTP-testable criteria and one task per story (ADR 0012) |

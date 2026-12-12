@@ -52,8 +52,9 @@ ambiguities are flagged.
 |---|---|---|
 | S5.1 As Team 4, I want a `POST /tasks` endpoint following the contract so that I can call the Planner. | 3 | Done |
 | S5.2 As any team, I want contract tests so that breaking changes are caught. | 3 | Done |
-| S5.3 Align with Team 4's frozen v1.0 contract | 3 | To do |
-| S5.4 Swap stand-in repo for instructor repo | 1 | To do |
+| S5.3 Align with Team 4's frozen v1.0 contract | 3 | Done (`manager_contract.py`; Team 4 now calls `planner run` with our v0.1 envelope) |
+| S5.4 Swap stand-in repo for instructor repo | 1 | Done (Target_Repo via `NORTHPAY_REPO_PATH`) |
+| S5.5 Run all four teams' agents together end to end on live Gemini | 5 | Done (NP-101 `done` in 2 of 3 runs, NP-102 once; README, ADR 0012) |
 
 ## E6 Evaluation
 | Story | Pts | Status |
@@ -68,3 +69,4 @@ ambiguities are flagged.
 | S6.8 Held-out set ≥ 5 tickets written by a teammate who did not tune prompts | 3 | Done (NP-105..109) |
 | S6.9 Evaluate a stronger model (larger local or hosted free tier) | 3 | Done (Gemini free API, ADR 0011) |
 | S6.10 Fresh-seed fallback when a plan fails validation (ADR 0010) | 2 | Done (80% → 93% succeeded) |
+| S6.11 Criteria the Tester can check over HTTP; one task per story (ADR 0012) | 3 | Done (prompts 0.9.0, 14/14, 4.52 / 4.56) |
