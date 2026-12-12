@@ -1,5 +1,7 @@
 # Demo script: Team 1 Planner (3-minute video)
 
+**Recorded video:** [watch on Google Drive](https://drive.google.com/file/d/1cnGe3qTLoiM9uAH7r9pPqvuJhIIpKS0E/view) (recorded 2026-12-11).
+
 For the portfolio video (brief: "3-minute demo video or GIF"). Every command below was run on
 2026-12-07 and works from a fresh clone after `pip install -e ".[dev]"`.
 

@@ -7,6 +7,9 @@ questions. It asks instead of guessing, and it refuses unsafe tickets.
 
 NorthPay is a **simulated** payments company. All data is synthetic.
 
+**Demo video (about 3 minutes):** [watch on Google Drive](https://drive.google.com/file/d/1cnGe3qTLoiM9uAH7r9pPqvuJhIIpKS0E/view). The script it follows is
+[`docs/demo-script.md`](docs/demo-script.md).
+
 > **Repos:** this repo is [NorthPay-Payments/Plan-Repo](https://github.com/NorthPay-Payments/Plan-Repo).
 > The class app is `NorthPay-Payments/Target_Repo` (private); clone it and set `NORTHPAY_REPO_PATH`
 > to plan against it. `sandbox/northpay-sandbox-api/` is the older stand-in and still the default,
