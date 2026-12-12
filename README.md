@@ -281,3 +281,7 @@ gate-1 summary.
 
 ## License
 [MIT](LICENSE), © 2026 Chandler Nauta, Dennis Grigoryev, Michelle Ng, Xiaohong Yuan, Muaz Fnu.
+
+## Demo video
+
+Recorded live on gemini-3.1-flash-lite against Target_Repo: https://drive.google.com/file/d/1VfbEP4FXSX8dgsXo6h31ZPpcim1-XcBJ/view?usp=sharing
