@@ -62,7 +62,7 @@ Orchestration is Team 4's stage; not applicable to Team 1.
 
 These are the Planner's own prompts (`src/planner/prompts/`), changed with an assistant after a
 measured failure. Versions before 0.6.0 predate the repo's first commit, so their "before" comes
-from the AI log; 0.6.0 → 0.8.0 is in git (`git diff 77a22f3 101f216 -- src/planner/prompts/`).
+from the AI log; 0.6.0 → 0.9.0 is in git (`git diff 77a22f3 452c3d4 -- src/planner/prompts/`).
 
 | # | Problem observed (evidence) | Before | After | Measured result |
 |---|---|---|---|---|
@@ -73,6 +73,7 @@ from the AI log; 0.6.0 → 0.8.0 is in git (`git diff 77a22f3 101f216 -- src/pla
 | P5 | Gemini asked for clarification on 5 of 6 clear tickets (#22) | "blocking ONLY if a sensible plan cannot be written without the answer" | 0.7.x: "blocking ONLY if the ticket does not say WHAT to build", plus a list of things that are never blocking (status codes, field lists, retry policies…) | Golden 6/6 |
 | P6 | NP-101 goal G3 never covered: the model restated a goal as a constraint, so coverage double-counted (#23) | 0.7.1 | 0.7.2: "Do not restate a goal as a constraint: each rule appears once" | 15/15 plans succeeded over 3 seeds |
 | P7 | On the real app, 4 of 9 plans named files that do not exist and 3 added database migrations (#28) | 0.7.2: "the likely paths" | 0.8.0: paths must be existing files or new files in existing folders; plan around the code as it is; persistence is a risk, not a task | 0 of 9 invented paths, 0 migration tasks; quality 4.71 → 4.58 (within noise) |
+| P8 | Running all four teams' agents together, the Tester stopped on criteria it cannot check over HTTP: a lock, a 24-hour expiry, a SHA-256 comparison, an audit-write failure, an audit log no endpoint returns (#44) | 0.8.0 | 0.9.0: every criterion checkable by one HTTP request from what the response shows; races, time limits and internal failures go to risks; one task per story; never change an existing endpoint's status code. Backed by a validator check and a task merge in code | 14/14, quality 4.52 / held-out 4.56 (within noise); NP-101 reached `done` end to end with no reviewer notes in 2 of 3 runs, NP-102 once |
 
 Prompts we sent the *assistant* are summarised in the log's "Prompt" column (e.g. #12 "Improve
 the planner so plan quality reaches 4", #23 "Can you fix the failure or is it a no go?").
@@ -147,7 +148,7 @@ All numbers are from `eval/results/*.json` or test runs; "estimate" marks anythi
 
 | Measure | Value | Source |
 |---|---|---|
-| Tests | 100 (day 1) → 221 (rerun Dec 11), CI green with lint and secret scan | `pytest`, CI |
+| Tests | 100 (day 1) → 244 (Dec 11, after prompts 0.9.0), CI green with lint and secret scan | `pytest`, CI |
 | Plan quality, held-out, Ollama → Gemini | 3.46 ± 0.97 → 4.41 ± 0.14 (5 tickets × 3 seeds) | `noise-study-*.json` |
 | Plans that succeeded | Ollama 12/15 → 14/15 with the fallback; Gemini 15/15 | #21, #23 |
 | Time per ticket | Ollama 1.5–5 min → Gemini median about 6 s | README |

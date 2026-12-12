@@ -23,7 +23,7 @@ NorthPay is a **simulated** payments company. All data is synthetic.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                                   # 221 tests, offline, mock LLM
+pytest                                   # 244 tests, offline, mock LLM
 python -m eval.run_eval                  # metrics table over golden + red-team tickets
 planner ticket fixtures/tickets/NP-101.json        # plan one ticket (mock LLM)
 ```
@@ -149,18 +149,22 @@ The sequence diagram and state machine for a whole ticket run are Team 4's
 ## Current results
 Raw data: `eval/results/*.json`. Mock-LLM numbers are not reported (they score hand-written plans).
 
-### The real class app (Target_Repo), prompts 0.8.0
-`eval/results/gemini-target-repo-prompts-0.8.0.json`: Gemini at temperature 0 on all 14 tickets
+### The real class app (Target_Repo), prompts 0.9.0
+`eval/results/gemini-target-repo-prompts-0.9.0.json`: Gemini at temperature 0 on all 14 tickets
 with the Planner reading `NorthPay-Payments/Target_Repo` (one `app.py`, in-memory store,
 `unittest`).
 
-| | prompts 0.7.2 (`gemini-target-repo-prompts-0.7.2.json`) | **prompts 0.8.0** |
-|---|---|---|
-| Tickets behaving as expected | 14/14 | **14/14** |
-| Plan quality, dev / held-out | 4.71 / 4.68 | 4.58 / 4.51 (within run-to-run noise) |
-| Plans naming files the app does not have | **4 of 9** (`app/api.py`, `app/webhooks.py`, `app/auth.py`) | **0 of 9** |
-| Plans adding database migrations (`alembic/versions/`) | **3 of 9** | **0 of 9** |
-| Tokens per ticket | 3,500–6,800 | 3,700–6,800 |
+| | prompts 0.7.2 (`…-0.7.2.json`) | prompts 0.8.0 (`…-0.8.0.json`) | **prompts 0.9.0** |
+|---|---|---|---|
+| Tickets behaving as expected | 14/14 | 14/14 | **14/14** |
+| Plan quality, dev / held-out | 4.71 / 4.68 | 4.58 / 4.51 | 4.52 / 4.56 (within run-to-run noise) |
+| Plans naming files the app does not have | **4 of 9** (`app/api.py`, `app/webhooks.py`, `app/auth.py`) | **0 of 9** | **0 of 9** |
+| Plans adding database migrations (`alembic/versions/`) | **3 of 9** | **0 of 9** | **0 of 9** |
+| Criteria the Tester cannot check over HTTP, left after repair | not checked | not checked | **0** |
+| Tokens per ticket | 3,500–6,800 | 3,700–6,800 | 4,300–10,800 |
+
+The NP-102 answer key lost one logic check in 0.9.0 ("concurrent / in-flight retries handled"):
+no single-request test can check it, so it is now a risk, not a criterion (see below).
 
 **What changed:** the rubric never checked file paths, so 0.7.2 scored well while sending the
 Builder to files that do not exist. The Planner only showed the model lines matching the
@@ -171,6 +175,32 @@ exist and to plan around the app as it is, and a path check that sends invented 
 repair. If the last repair can't fix them, the plan is kept and each path is flagged
 `UNRESOLVED` for the plan reviewer, the same rule as team conventions. Persistence now shows up
 where it belongs, as a risk ("plan for database migration in a future ticket"), not a task.
+
+### All four teams' agents together (Dec 11)
+We ran NP-101, NP-102 and NP-103 through Team 4's manager with every agent real and on live
+Gemini: our Planner, Team 2's Builder and Team 3's Tester (inside a Linux container, because the
+Tester runs generated tests only under a network-isolated `unshare` sandbox). Plan and merge gates
+were auto-approved: no human was in the loop.
+
+With prompts 0.8.0 no ticket finished without a reviewer's notes: the Tester stopped on
+criteria it cannot check by sending one HTTP request at a time (a per-payment lock, a 24-hour
+key expiry, a SHA-256 comparison, "IF the audit write fails, THEN return 500", an audit log no
+endpoint returns). **0.9.0** fixes this at the source:
+- `check_http_testable` (validator) flags such criteria and sends them back for repair, like
+  invented paths; the rules stay in the plan as risks, assumptions or task details.
+- `merge_tasks_per_story`: one build step per story, because Team 4 hands each task its story's
+  whole acceptance list (a first task was tested on things only the second built; second tasks
+  often had empty diffs).
+- Conventions: audit entries are read via `GET /audit-log`; never change the status code an
+  existing endpoint returns (one plan broke an existing `400` test); each task writes its own
+  new test file.
+
+Result, no reviewer notes: **NP-101 reached `done`** (2 tasks built, tested by generated tests in
+the sandbox, committed, PR description written) in 2 of 3 runs, and **NP-102 reached `done`**
+once. Most remaining stops were outside the plan: the Tester's 80 % changed-line coverage bar,
+the Builder's 30k token budget, retry limit or invalid model JSON, and the Builder's
+auth-change guardrail on NP-103 (which should stop for a human). Live Gemini varies a lot from
+run to run, so treat these as "works, not yet reliable".
 
 ### Gemini vs Ollama (S6.9; see [ADR 0011](docs/adr/0011-gemini-as-default-real-model.md))
 Same 5 tickets × 3 seeds at temperature 0.7, prompts 0.7.2 for Gemini (0.6.0 for Ollama), with

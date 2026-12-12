@@ -12,8 +12,8 @@ payments company" and say what *you* owned and the team size (5).
 > correctly on the target codebase, average plan quality 4.6/5, and 4 of 4 red-team tickets
 > blocked with no false alarms.
 
-Sources: `eval/results/gemini-target-repo-prompts-0.8.0.json` (14/14, quality 4.58; held-out
-4.51), every eval run (red team 4/4, 0 false alarms).
+Sources: `eval/results/gemini-target-repo-prompts-0.9.0.json` (14/14, quality 4.52; held-out
+4.56), every eval run (red team 4/4, 0 false alarms).
 
 ## Optional second bullets (pick what you personally did)
 
@@ -42,7 +42,7 @@ Sources: `eval/results/gemini-target-repo-prompts-0.8.0.json` (14/14, quality 4.
 
 | Person | Owned |
 |---|---|
-| Chandler Nauta | Scrum Master + Tech Lead. Focused on the AI side of the Planner: wrote and versioned the prompts (up to prompts 0.8.0), moved the agent from a local Ollama model to the Gemini API, and ran the evaluation loop that raised and checked plan quality (14 of 14 tickets, 4.58/5 on Target_Repo), including the path check that cut invented file paths from 4 of 9 plans to 0 |
+| Chandler Nauta | Scrum Master + Tech Lead. Focused on the AI side of the Planner: wrote and versioned the prompts (up to prompts 0.9.0), moved the agent from a local Ollama model to the Gemini API, and ran the evaluation loop that raised and checked plan quality (14 of 14 tickets, 4.58/5 on Target_Repo), including the path check that cut invented file paths from 4 of 9 plans to 0. Ran all four teams' agents together end to end and fixed the Planner side so tickets reach `done` with no human edits |
 | Dennis Grigoryev | Product Owner, Collaboration and communication with other teams, and edited/wrote with AI the presentation and demo scripts. |
 | Michelle Ng | Set up the GitHub Project board (vision, epics, stories), exported it, and wrote the sprint velocity notes in docs/board/ |
 | Xiaohong Yuan | Held-out tickets NP-107..109 (S6.8), guardrail test coverage, Gemini held-out eval |
