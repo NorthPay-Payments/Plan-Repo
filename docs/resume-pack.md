@@ -42,7 +42,7 @@ Sources: `eval/results/gemini-target-repo-prompts-0.8.0.json` (14/14, quality 4.
 
 | Person | Owned |
 |---|---|
-| Chandler Nauta | Scrum Master + Tech Lead |
+| Chandler Nauta | Scrum Master + Tech Lead. Focused on the AI side of the Planner: wrote and versioned the prompts (up to prompts 0.8.0), moved the agent from a local Ollama model to the Gemini API, and ran the evaluation loop that raised and checked plan quality (14 of 14 tickets, 4.58/5 on Target_Repo), including the path check that cut invented file paths from 4 of 9 plans to 0 |
 | Dennis Grigoryev | Product Owner, Collaboration and communication with other teams, and edited/wrote with AI the presentation and demo scripts. |
 | Michelle Ng | Set up the GitHub Project board (vision, epics, stories), exported it, and wrote the sprint velocity notes in docs/board/ |
 | Xiaohong Yuan | Held-out tickets NP-107..109 (S6.8), guardrail test coverage, Gemini held-out eval |
