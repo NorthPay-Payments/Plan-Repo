@@ -86,6 +86,41 @@ def likely_covering_story(requirement: str, plan: Plan,
     return (best[1], best[2]) if best else None
 
 
+def merge_tasks_per_story(plan: Plan) -> list[str]:
+    """One build step per story: merge a story's tasks into its first task.
+
+    Team 4 hands every task its story's full acceptance list, so with two tasks the first is
+    tested against criteria only the second builds, and the second often has nothing left to do
+    (empty diff). Seen in the four-agent runs on Target_Repo, Dec 11. Merging in code keeps the
+    work and its order; run after normalize_dependencies so task ids are clean.
+    """
+    notes: list[str] = []
+    merged_into: dict[str, str] = {}
+    for story in plan.stories():
+        if len(story.tasks) <= 1:
+            continue
+        first, rest = story.tasks[0], story.tasks[1:]
+        steps = [f"{i}) {t.title}" + (f": {t.description}" if t.description else "")
+                 for i, t in enumerate(story.tasks, 1)]
+        first.description = "Steps: " + " ".join(steps)
+        first.test = "; ".join(dict.fromkeys(t.test for t in story.tasks))
+        first.paths = list(dict.fromkeys(p for t in story.tasks for p in t.paths))[:6]
+        if len(rest) == 1:
+            first.title = f"{first.title} and {rest[0].title[0].lower()}{rest[0].title[1:]}"
+        else:
+            first.title = story.title
+        for t in rest:
+            merged_into[t.id] = first.id
+        first.depends_on = [d for t in story.tasks for d in t.depends_on]
+        story.tasks = [first]
+        notes.append(f"{story.id}: merged {len(rest) + 1} tasks into {first.id} (one build "
+                     f"step per story)")
+    for task in plan.tasks():
+        deps = [merged_into.get(d, d) for d in task.depends_on]
+        task.depends_on = [d for d in dict.fromkeys(deps) if d != task.id][:5]
+    return notes
+
+
 def normalize_dependencies(plan: Plan) -> list[str]:
     """Clean dependency ids in place and return notes for the reviewer.
 
@@ -284,13 +319,60 @@ def check_paths(plan: Plan, repo_files: list[str]) -> list[Issue]:
     return issues
 
 
+# Criteria the Tester (Team 3) cannot check by sending one HTTP request at a time to the running
+# app. Seen in the full four-agent run on Dec 11: "use a lock so concurrent refunds do not exceed
+# the captured amount" (NP-101), "keys expire after 24 hours" (NP-102) and "IF the audit write
+# fails, THEN return 500" (NP-103) each stopped the ticket as untestable_criterion.
+NOT_HTTP_TESTABLE = (
+    ("locking, races or requests at the same moment",
+     re.compile(r"\b(lock|locks|locking|locked|mutex|thread[- ]safe|atomic(ally)?"
+                r"|race condition|concurrent(ly)?|simultaneous(ly)?|in[- ]flight"
+                r"|in parallel|in progress|still (being )?process\w*)\b",
+                re.I)),
+    ("an internal detail (hashing) a response does not show",
+     re.compile(r"^(?!.*\bheader\b).*\b(sha-?\d+|hash(ed|es|ing)?)\b", re.I | re.S)),
+    ("time passing (hours, expiry, TTL)",
+     re.compile(r"\b\d+\s*(hours?|hrs?|days?|minutes?|mins?)\b|\bexpir\w*|\bttl\b", re.I)),
+    # An audit entry is internal state unless the criterion names the endpoint (or status code)
+    # that shows it (NP-101/NP-103, Dec 11: "maintain an audit log of all refunds").
+    ("an audit log the API does not return; check it through GET /audit-log",
+     re.compile(r"^(?!.*(/\w|\b[1-5]\d\d\b)).*\b(audit|trail)\b",
+                re.I | re.S)),
+    ("a failure inside the server's own storage",
+     re.compile(r"\b(write|writes|writing|storage|persist\w*|database|disk)\b\W+(\w+\W+){0,3}"
+                r"(fail\w*|unavailable|errors?)\b|\bfail\w*\W+(\w+\W+){0,3}(to )?"
+                r"(write|persist|store|save)\b", re.I)),
+)
+
+
+def check_http_testable(plan: Plan) -> list[Issue]:
+    """Acceptance criteria must be checkable by one HTTP request at a time to the running app.
+
+    Code 'http' lets the pipeline keep a plan whose criterion survives the last repair, flagged for
+    the gate-1 reviewer. The rule itself stays in the plan as a risk or assumption.
+    """
+    issues = []
+    for story in plan.stories():
+        for i, ac in enumerate(story.acceptance, 1):
+            for what, pat in NOT_HTTP_TESTABLE:
+                if pat.search(ac):
+                    issues.append(Issue(
+                        "error", f"http:{story.id}.AC{i}",
+                        f"not testable over HTTP (it needs {what}; the Tester sends one request "
+                        f"at a time, cannot wait or make storage fail): {ac[:100]!r}. Move it "
+                        f"to risks or assumptions, or rewrite it as a status code, field or "
+                        f"header a single request can check"))
+                    break
+    return issues
+
+
 def is_convention_issue(issue: Issue) -> bool:
     return issue.where.startswith("convention:")
 
 
 def is_soft_issue(issue: Issue) -> bool:
     """Issues a plan may keep (as warnings) when the last repair could not fix them."""
-    return is_convention_issue(issue) or issue.where.startswith("paths:")
+    return is_convention_issue(issue) or issue.where.startswith(("paths:", "http:"))
 
 
 def errors_only(issues: list[Issue]) -> list[Issue]:

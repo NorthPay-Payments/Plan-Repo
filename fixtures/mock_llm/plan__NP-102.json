@@ -3,7 +3,7 @@
   "summary": "Accept an Idempotency-Key header on POST /payments so retries return the original payment and never create duplicates.",
   "assumptions": [
     "Key is optional for backwards compatibility",
-    "Keys are retained for 24 hours",
+    "Keys expire after 24 hours (store created_at; not an acceptance criterion, a test cannot wait 24 hours)",
     "Keys are scoped per merchant"
   ],
   "epics": [
@@ -59,8 +59,7 @@
           "title": "Reject key reuse with a different body",
           "text": "As a merchant, I want a clear error if I reuse a key for a different request so that bugs in my integration are caught early.",
           "acceptance": [
-            "IF a request reuses an Idempotency-Key with a different body, THEN THE SYSTEM SHALL return 422 with error code idempotency_key_reused",
-            "THE SYSTEM SHALL compare requests using a SHA-256 hash of the canonical JSON body"
+            "IF a request reuses an Idempotency-Key with a different body, THEN THE SYSTEM SHALL return 422 with error code idempotency_key_reused"
           ],
           "points": 2,
           "points_rationale": "Small addition to S1.1: store a body hash and compare.",
@@ -86,11 +85,10 @@
         },
         {
           "id": "S1.3",
-          "title": "Safe under concurrent retries",
+          "title": "Safe under repeated retries",
           "text": "As a merchant, I want simultaneous retries to be safe so that a burst of retries still creates exactly one payment.",
           "acceptance": [
-            "WHEN 10 concurrent requests share one Idempotency-Key, THE SYSTEM SHALL create exactly 1 payment",
-            "WHILE the first request with a key is still processing, THE SYSTEM SHALL answer other requests with that key with 409 and a Retry-After header"
+            "WHEN POST /payments is sent 3 times in a row with the same Idempotency-Key and body, THE SYSTEM SHALL create exactly 1 payment and return the same payment id each time"
           ],
           "points": 5,
           "points_rationale": "Concurrency is hard to test and easy to get wrong; needs locking design.",
@@ -108,7 +106,7 @@
             },
             {
               "id": "T1.3.2",
-              "title": "Return 409 + Retry-After while in flight",
+              "title": "Return 409 + Retry-After while in flight (covered by risk R1)",
               "description": "",
               "test": "Test with a slowed handler observes 409",
               "paths": [
@@ -125,35 +123,6 @@
           "covers": [
             "C1"
           ]
-        },
-        {
-          "id": "S1.4",
-          "title": "Expire old keys",
-          "text": "As an operator, I want idempotency keys to expire after 24 hours so that storage does not grow forever.",
-          "acceptance": [
-            "WHEN a key is older than 24 hours, THE SYSTEM SHALL treat a new request with that key as a new request"
-          ],
-          "points": 2,
-          "points_rationale": "Timestamp plus a cleanup check; clock can be injected for tests.",
-          "tasks": [
-            {
-              "id": "T1.4.1",
-              "title": "Store created_at and ignore expired keys",
-              "description": "",
-              "test": "Test with injected clock at 23h59m and 24h01m",
-              "paths": [
-                "app/store.py",
-                "tests/test_idempotency.py"
-              ],
-              "depends_on": []
-            }
-          ],
-          "depends_on": [
-            "S1.1"
-          ],
-          "covers": [
-            "G1"
-          ]
         }
       ]
     }
@@ -164,7 +133,7 @@
       "description": "Race between two first requests creates duplicates",
       "likelihood": "medium",
       "impact": "high",
-      "mitigation": "Atomic insert-if-absent and the S1.3 concurrency test"
+      "mitigation": "Atomic insert-if-absent and the S1.3 concurrency test A per-key in-flight lock returns 409 with Retry-After; not an acceptance criterion, since a test cannot send two requests at the same moment."
     },
     {
       "id": "R2",

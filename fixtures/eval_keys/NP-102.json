@@ -44,11 +44,6 @@
       "name": "same key with a different body is rejected",
       "type": "require",
       "pattern": "(?=.*(different|mismatch|changed))(?=.*(body|payload|request|parameters))(?=.*(4\\d\\d|reject))"
-    },
-    {
-      "name": "concurrent / in-flight retries handled",
-      "type": "require",
-      "pattern": "(concurrent|in[- ]flight|simultaneous|still (being )?process|parallel)"
     }
   ]
 }

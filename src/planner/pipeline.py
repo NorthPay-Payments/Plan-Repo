@@ -37,9 +37,11 @@ from planner.vagueness import GENERIC_QUESTIONS, is_too_vague
 from planner.validators import (
     Issue,
     check_conventions,
+    check_http_testable,
     check_paths,
     errors_only,
     is_soft_issue,
+    merge_tasks_per_story,
     normalize_dependencies,
     normalize_ears,
     validate_plan,
@@ -301,10 +303,12 @@ class _Run:
                 last_errors = [f"schema: {_short(e) if isinstance(e, ValidationError) else e}"]
                 continue
             plan.ticket_id = t.ticket_id
-            self.notes = dropped + normalize_dependencies(plan) + normalize_ears(plan)
+            self.notes = (dropped + normalize_dependencies(plan) + merge_tasks_per_story(plan)
+                          + normalize_ears(plan))
             issues = validate_plan(plan, t.ticket_id, requirement_ids(analysis))
             issues += check_conventions(plan, self.conventions)
             issues += check_paths(plan, getattr(self, "repo_files", []))
+            issues += check_http_testable(plan)
             errs = errors_only(issues)
             if not errs:
                 return plan, issues

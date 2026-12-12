@@ -5,7 +5,7 @@ from importlib import resources
 #        vague tickets are handled by planner.vagueness instead.
 # 0.5.0: plan.md adds numbered requirements, the covers rule and concrete-criterion rule.
 # 0.5.1: same text, tighter schema. 0.6.0: plan.md gets retrieved team conventions.
-PROMPT_VERSION = "planner-prompts/0.8.0"
+PROMPT_VERSION = "planner-prompts/0.9.0"
 
 
 def load(name: str) -> str:

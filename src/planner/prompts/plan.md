@@ -34,10 +34,22 @@ How to plan:
   code (422), an exact amount (50000 cents), a field (refunded_amount), a path (/refunds) or a
   header (Idempotency-Key). "in a secure manner" or "an appropriate error" is rejected.
   Include the boundary: the exact limit (accepted or rejected?) and one unit past it.
+  Every criterion must be checkable by one HTTP request at a time to the running app, from what
+  the response shows (status code, response field, header). Put locks, race conditions, time
+  limits (hours, expiry) and failures of internal writes in risks or assumptions, never in
+  acceptance criteria: the Tester cannot race requests, wait hours or make storage fail. State
+  the API does not return (how a value is stored, a log with no endpoint to read it) is a task
+  detail, not a criterion; if the ticket needs it checked, add a criterion for the GET endpoint
+  that returns it. Plan only what the ticket asks for: no extra features from other tickets,
+  and no change to how existing endpoints already behave (their existing tests must still pass).
 - points: 1, 2, 3, 5 or 8 (never more than 8; split instead) with a points_rationale sentence
   explaining the size.
-- 1-4 tasks per story, each about one day of work, with a "test" field saying how it is verified
+- Exactly 1 task per story: the Builder gets the story's whole acceptance list for each task, so
+  a story is one build step. If the work needs several steps, make several small stories and
+  order them with depends_on. The task has a "test" field saying how it is verified
   and the likely "paths". Use depends_on for order (story ids for stories, task ids for tasks).
+  Each task puts its tests in its own new test file (e.g. tests/test_refund_limits.py); a later
+  task never edits a test file an earlier task created.
 - "paths" must be files listed in the repository context, or new files inside folders that
   already exist there. Build on the code as it is: do not invent new packages, frameworks,
   databases or migrations the repository does not have. If the code keeps data in memory, plan

@@ -2,6 +2,7 @@ import pytest
 
 from planner.plan_models import Plan
 from planner.validators import (
+    check_http_testable,
     check_paths,
     ears_kind,
     errors_only,
@@ -205,3 +206,72 @@ def test_check_paths(plan_dict, paths, bad):
 
 def test_check_paths_skipped_without_repo(plan_dict):
     assert check_paths(_plan_with_paths(plan_dict, ["anything/at/all.py"]), []) == []
+
+
+@pytest.mark.parametrize("ac, flagged", [
+    # From the four-agent run on Target_Repo (Dec 11): each stopped the Tester.
+    ("THE SYSTEM SHALL use a lock to ensure concurrent refund requests do not exceed the "
+     "captured amount", True),
+    ("IF a key is older than 24 hours, THEN THE SYSTEM SHALL treat it as a new key", True),
+    ("THE SYSTEM SHALL not perform time-based expiry of idempotency keys", True),
+    ("IF the audit write fails, THEN THE SYSTEM SHALL return 500", True),
+    ("IF the audit log fails to persist the entry, THEN THE SYSTEM SHALL return 500", True),
+    ("THE SYSTEM SHALL maintain an audit log of all refund transactions", True),
+    ("WHEN a refund succeeds, THE SYSTEM SHALL create an immutable audit log entry with actor",
+     True),
+    ("THE SYSTEM SHALL compare a SHA-256 hash of the canonical request body", True),
+    # Checkable with one HTTP request: must not be flagged.
+    ("THE SYSTEM SHALL send header NorthPay-Signature with an HMAC-SHA256 of the body", False),
+    ("WHEN a refund succeeds, THE SYSTEM SHALL add an entry with actor to GET /audit-log", False),
+    ("IF a client tries to delete an audit entry, THEN THE SYSTEM SHALL return 405", False),
+    ("WHILE a request with the key is still in flight, THE SYSTEM SHALL return 409", True),
+    ("THE SYSTEM SHALL return 409 if a request arrives while another with the same key is in "
+     "progress", True),
+    ("WHEN 10 concurrent requests share one Idempotency-Key, THE SYSTEM SHALL create 1 payment",
+     True),
+    ("IF the amount exceeds the remaining refundable balance by 1 cent, THEN THE SYSTEM SHALL "
+     "return 422", False),
+    ("WHEN POST /refunds succeeds, THE SYSTEM SHALL write an audit entry with event "
+     "refund_created", False),
+    ("IF the request body fails validation, THEN THE SYSTEM SHALL return 422", False),
+])
+def test_check_http_testable(plan_dict, ac, flagged):
+    plan = Plan.model_validate(plan_dict())
+    for story in plan.stories():
+        story.acceptance = ["WHEN POST /refunds is valid, THE SYSTEM SHALL return 201"]
+    plan.stories()[0].acceptance.append(ac)
+    issues = check_http_testable(plan)
+    assert bool(issues) == flagged
+    assert all(i.where.startswith("http:") and "AC2" in i.where for i in issues)
+
+
+@pytest.mark.parametrize("tid", ["NP-101", "NP-102", "NP-103", "NP-104"])
+def test_golden_mock_plans_are_http_testable(plan_dict, tid):
+    assert check_http_testable(Plan.model_validate(plan_dict(tid))) == []
+
+
+def test_merge_tasks_per_story_keeps_work_and_order(plan_dict):
+    from planner.validators import merge_tasks_per_story
+    plan = Plan.model_validate(plan_dict("NP-102"))
+    before = {s.id: [t.id for t in s.tasks] for s in plan.stories()}
+    all_paths = {s.id: {p for t in s.tasks for p in t.paths} for s in plan.stories()}
+    notes = merge_tasks_per_story(plan)
+    for s in plan.stories():
+        assert [t.id for t in s.tasks] == before[s.id][:1]
+        assert set(s.tasks[0].paths) <= all_paths[s.id]
+        if len(before[s.id]) > 1:
+            assert "Steps: 1)" in s.tasks[0].description
+    ids = {t.id for t in plan.tasks()}
+    assert all(d in ids and d != t.id for t in plan.tasks() for d in t.depends_on)
+    assert len(notes) == sum(len(v) > 1 for v in before.values())
+    assert errors_only(validate_plan(plan, "NP-102")) == []
+
+
+def test_planner_output_has_one_task_per_story(envelope):
+    from planner.llm.mock import MockLLM
+    from planner.pipeline import Planner
+    res = Planner(MockLLM()).run(envelope("NP-101"))
+    assert res.status == "succeeded"
+    plan = Plan.model_validate(res.outputs["plan"])
+    assert all(len(s.tasks) == 1 for s in plan.stories())
+    assert len(res.outputs["builder_tasks"]) == len(plan.stories())
